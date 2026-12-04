@@ -9,7 +9,6 @@ import FileInput from '@/Components/FileInput.vue';
 import TncAgreementModal from '@/Components/TncAgreementModal.vue';
 import { useFormValidator } from '@/Composables/useFormValidator';
 import { useFormatters } from '@/Composables/useFormatters';
-import { compressImage } from '@/Utils/imageCompressor';
 
 const props = defineProps({
     event: {
@@ -136,15 +135,8 @@ const positionOptions = [
     { value: 'CF', label: 'Penyerang Tengah / Striker (Center Forward)' },
 ];
 
-const handlePhotoChange = async (file) => {
-    if (!file) {
-        form.photo = null;
-        return;
-    }
-    form.photo = file;
-    form.clearErrors('photo');
-    const { file: compressed } = await compressImage(file, { maxDimension: 1200, quality: 0.85 });
-    form.photo = compressed;
+const handlePhotoChange = (file) => {
+    form.photo = file || null;
     form.clearErrors('photo');
 };
 
