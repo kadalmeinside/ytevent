@@ -40,6 +40,18 @@ class Event extends Model
         'individual' => 'PERORANGAN',
     ];
 
+    public const GENDER_RESTRICTIONS = [
+        'all' => 'Campuran (Putra & Putri)',
+        'male' => 'Khusus Laki-laki (Putra)',
+        'female' => 'Khusus Perempuan (Putri)',
+    ];
+
+    public const EMERGENCY_CONTACT_MODES = [
+        'required' => 'Wajib Diisi',
+        'optional' => 'Opsional (Boleh Dikosongkan)',
+        'hidden' => 'Tidak Perlu (Sembunyikan)',
+    ];
+
     public const QUOTA_TYPES = [
         'fixed' => 'Kuota Terbatas (Fixed Quota)',
         'unlimited' => 'Terbuka Hingga Batas Waktu (Unlimited until Deadline)',
@@ -113,12 +125,14 @@ class Event extends Model
         'max_participants',
         'position_quota_caps',
         'form_presets',
+        'emergency_contact_mode',
         'custom_fields_schema',
         'format',
         'match_format',
         'starting_players_count',
         'dsp_cutoff_minutes',
         'age_category',
+        'gender_restriction',
         'min_birth_date',
         'max_birth_date',
         'min_players_per_team',
@@ -321,6 +335,20 @@ class Event extends Model
     public function normalizedFormPresets(): array
     {
         return self::normalizeFormPresetsArray($this->form_presets);
+    }
+
+    public function effectiveGenderRestriction(): string
+    {
+        $val = (string) ($this->gender_restriction ?? 'all');
+
+        return array_key_exists($val, self::GENDER_RESTRICTIONS) ? $val : 'all';
+    }
+
+    public function effectiveEmergencyContactMode(): string
+    {
+        $val = (string) ($this->emergency_contact_mode ?? 'required');
+
+        return array_key_exists($val, self::EMERGENCY_CONTACT_MODES) ? $val : 'required';
     }
 
     public function availableSlotsCount(): ?int

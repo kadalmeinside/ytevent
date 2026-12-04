@@ -51,6 +51,22 @@ const props = defineProps({
         type: Object,
         default: () => ({}),
     },
+    genderRestrictions: {
+        type: Object,
+        default: () => ({
+            all: 'Campuran (Putra & Putri)',
+            male: 'Khusus Laki-laki (Putra)',
+            female: 'Khusus Perempuan (Putri)',
+        }),
+    },
+    emergencyContactModes: {
+        type: Object,
+        default: () => ({
+            required: 'Wajib Diisi',
+            optional: 'Opsional (Boleh Dikosongkan)',
+            hidden: 'Tidak Perlu (Sembunyikan)',
+        }),
+    },
     tncVersions: {
         type: Array,
         default: () => [],
@@ -106,6 +122,7 @@ const form = useForm({
         experience: toPresetBool(rawPresets.experience, true),
         jersey_size: toPresetBool(rawPresets.jersey_size ?? rawPresets.jersey, false),
     },
+    emergency_contact_mode: props.event?.emergency_contact_mode || 'required',
     custom_fields_schema: props.event?.custom_fields_schema || [],
     short_description: props.event?.short_description || '',
     venue_name: props.event?.venue_name || '',
@@ -116,6 +133,7 @@ const form = useForm({
     starting_players_count: props.event?.starting_players_count ?? 11,
     dsp_cutoff_minutes: props.event?.dsp_cutoff_minutes ?? 30,
     age_category: props.event?.age_category || 'U-15',
+    gender_restriction: props.event?.gender_restriction || 'all',
     min_birth_date: props.event?.min_birth_date || '',
     max_birth_date: props.event?.max_birth_date || '',
     min_players_per_team: props.event?.min_players_per_team ?? 14,
@@ -1129,6 +1147,30 @@ const submit = () => {
                                 <InputError :message="form.errors.max_birth_date" />
                             </div>
 
+                            <div v-if="isIndividual" data-field="gender_restriction" class="sm:col-span-3">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">
+                                    Kategori Gender Peserta <span class="font-normal text-slate-500">(Khusus Event Perorangan / Audisi)</span>
+                                </label>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                    <label
+                                        v-for="(label, key) in genderRestrictions"
+                                        :key="key"
+                                        class="flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors text-xs"
+                                        :class="form.gender_restriction === key ? 'border-orange-500 bg-orange-50/60 text-orange-950 font-semibold' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'"
+                                    >
+                                        <input
+                                            v-model="form.gender_restriction"
+                                            type="radio"
+                                            name="gender_restriction"
+                                            :value="key"
+                                            class="border-slate-300 text-orange-600 focus:ring-orange-500"
+                                        />
+                                        <span>{{ label }}</span>
+                                    </label>
+                                </div>
+                                <InputError :message="form.errors.gender_restriction" />
+                            </div>
+
                             <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
                                 <div>
                                     <span class="font-semibold text-slate-600">Aturan Usia Aktif: </span>
@@ -1402,6 +1444,31 @@ const submit = () => {
                                     <span class="text-slate-500 text-[11px] block mt-0.5">Pilihan ukuran baju (S/M/L/XL/XXL) jika panitia membagikan perlengkapan.</span>
                                 </div>
                             </label>
+                        </div>
+
+                        <div class="mt-4 pt-4 border-t border-slate-100" data-field="emergency_contact_mode">
+                            <label class="block text-xs font-bold text-slate-900 mb-1">Pengaturan Kontak Darurat Medis Lapangan</label>
+                            <p class="text-[11px] text-slate-500 mb-2.5">
+                                Tentukan apakah pendaftar wajib mengisi kontak darurat kedua, bersifat opsional, atau tidak perlu ditampilkan sama sekali.
+                            </p>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <label
+                                    v-for="(label, key) in emergencyContactModes"
+                                    :key="key"
+                                    class="flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors text-xs"
+                                    :class="form.emergency_contact_mode === key ? 'border-orange-500 bg-orange-50/60 text-orange-950 font-semibold' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'"
+                                >
+                                    <input
+                                        v-model="form.emergency_contact_mode"
+                                        type="radio"
+                                        name="emergency_contact_mode"
+                                        :value="key"
+                                        class="border-slate-300 text-orange-600 focus:ring-orange-500"
+                                    />
+                                    <span>{{ label }}</span>
+                                </label>
+                            </div>
+                            <InputError :message="form.errors.emergency_contact_mode" />
                         </div>
                     </div>
 

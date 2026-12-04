@@ -945,4 +945,90 @@ class Phase8AuditionRegistrationAndScreeningTest extends TestCase
             ])
             ->assertSessionHasErrors('nik');
     }
+
+    public function test_audition_gender_restriction_and_emergency_contact_modes_are_enforced(): void
+    {
+        $femaleEvent = Event::create([
+            'name' => 'Audisi Sepak Bola Putri U-15',
+            'slug' => 'audisi-putri-u15',
+            'venue_name' => 'Stadion Cendrawasih',
+            'city' => 'Jakarta Barat',
+            'format' => 'audition',
+            'age_category' => 'U-15',
+            'gender_restriction' => 'female',
+            'min_birth_date' => '2011-01-01',
+            'max_birth_date' => '2013-12-31',
+            'event_type' => 'audition',
+            'participant_type' => 'individual',
+            'quota_type' => 'fixed',
+            'max_participants' => 50,
+            'registration_fee' => 0,
+            'status' => 'open',
+            'required_documents' => ['birth_certificate'],
+            'emergency_contact_mode' => 'optional',
+            'form_presets' => [
+                'photo' => false,
+                'position' => false,
+                'foot_dominance' => false,
+                'team_origin' => false,
+                'body_measurements' => false,
+                'experience' => false,
+                'jersey_size' => false,
+            ],
+        ]);
+
+        // 1. Pendaftar laki-laki ditolak pada event khusus putri
+        $this->post(route('events.register-audition.store', ['event' => $femaleEvent->slug]), [
+            'guardian_name' => 'Ibu Sari',
+            'guardian_email' => 'sari.putri@example.com',
+            'guardian_phone' => '081234567890',
+            'guardian_password' => 'Password123',
+            'guardian_password_confirmation' => 'Password123',
+            'full_name' => 'Bima Putra',
+            'nik' => '3171099988880001',
+            'birth_date' => '2012-05-10',
+            'gender' => 'male',
+            'birth_certificate' => UploadedFile::fake()->create('akta.pdf', 100, 'application/pdf'),
+            'liability_waiver' => '1',
+        ])->assertSessionHasErrors('gender');
+
+        // 2. Pendaftar perempuan berhasil tanpa mengisi kontak darurat (mode optional)
+        $this->post(route('events.register-audition.store', ['event' => $femaleEvent->slug]), [
+            'guardian_name' => 'Ibu Sari',
+            'guardian_email' => 'sari.putri@example.com',
+            'guardian_phone' => '081234567890',
+            'guardian_password' => 'Password123',
+            'guardian_password_confirmation' => 'Password123',
+            'full_name' => 'Ayu Lestari',
+            'nik' => '3171099988880002',
+            'birth_date' => '2012-05-10',
+            'gender' => 'female',
+            'birth_certificate' => UploadedFile::fake()->create('akta.pdf', 100, 'application/pdf'),
+            'liability_waiver' => '1',
+        ])->assertRedirect(route('manager.dashboard'));
+
+        $this->assertDatabaseHas('audition_participants', [
+            'event_id' => $femaleEvent->id,
+            'nik' => '3171099988880002',
+            'gender' => 'female',
+            'emergency_contact_name' => null,
+            'emergency_contact_phone' => null,
+        ]);
+
+        // 3. Mode hidden juga berhasil tanpa kontak darurat
+        $femaleEvent->update([
+            'gender_restriction' => 'male',
+            'emergency_contact_mode' => 'hidden',
+        ]);
+
+        $this->get(route('events.register-audition', ['event' => $femaleEvent->slug]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Public/RegisterAudition')
+                ->where('event.gender_restriction', 'male')
+                ->where('event.emergency_contact_mode', 'hidden')
+                ->where('event.min_birth_date', '2011-01-01')
+                ->where('event.max_birth_date', '2013-12-31')
+            );
+    }
 }

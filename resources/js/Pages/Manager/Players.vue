@@ -156,11 +156,17 @@ const savePlayer = () => {
             if (num < 1 || num > 99) errs.jersey_number = 'Nomor punggung wajib antara 1 hingga 99.';
         }
         if (isEmpty(playerForm.position)) errs.position = 'Posisi bermain wajib dipilih.';
-        if (isEmpty(playerForm.birth_date)) errs.birth_date = 'Tanggal lahir pemain wajib diisi.';
+        if (isEmpty(playerForm.birth_date)) {
+            errs.birth_date = 'Tanggal lahir pemain wajib diisi.';
+        } else if (props.team?.event?.min_birth_date && playerForm.birth_date < props.team.event.min_birth_date) {
+            errs.birth_date = `Tanggal lahir tidak boleh lebih awal dari ${formatDate(props.team.event.min_birth_date)}.`;
+        } else if (props.team?.event?.max_birth_date && playerForm.birth_date > props.team.event.max_birth_date) {
+            errs.birth_date = `Tanggal lahir tidak boleh melewati ${formatDate(props.team.event.max_birth_date)}.`;
+        }
         if (isEmpty(playerForm.nik)) {
-            errs.nik = 'Nomor Induk Kependudukan (NIK) wajib terdiri dari 16 digit angka.';
+            errs.nik = 'Nomor NIK / KIA wajib terdiri dari 16 digit angka.';
         } else if (!isValidNik(playerForm.nik)) {
-            errs.nik = 'Nomor Induk Kependudukan (NIK) wajib terdiri dari 16 digit angka.';
+            errs.nik = 'Nomor NIK / KIA wajib terdiri dari 16 digit angka.';
         }
 
         if (!editingPlayer.value) {
@@ -626,7 +632,7 @@ const isFinalRosterLocked = computed(() => {
 
                                 <!-- NIK & NISN (Col 4-6) -->
                                 <div class="lg:col-span-3 space-y-0.5">
-                                    <span class="text-[10px] uppercase font-bold text-slate-400 block">NIK &amp; NISN</span>
+                                    <span class="text-[10px] uppercase font-bold text-slate-400 block">NIK / KIA &amp; NISN</span>
                                     <span class="font-mono tabular-data font-semibold text-slate-800 block text-xs">
                                         {{ p.nik }}
                                     </span>
@@ -884,6 +890,8 @@ const isFinalRosterLocked = computed(() => {
                                 <input
                                     v-model="playerForm.birth_date"
                                     type="date"
+                                    :min="team.event?.min_birth_date || undefined"
+                                    :max="team.event?.max_birth_date || undefined"
                                     :disabled="isViewingPlayer"
                                     class="input-field tabular-data"
                                     :class="[
@@ -892,6 +900,9 @@ const isFinalRosterLocked = computed(() => {
                                     ]"
                                     @input="playerForm.clearErrors('birth_date')"
                                 />
+                                <p class="text-[11px] text-slate-500 mt-1">
+                                    Batas kelahiran: <strong class="text-slate-700">{{ formatBirthDateRange(team.event?.min_birth_date, team.event?.max_birth_date) }}</strong>
+                                </p>
                                 <InputError :message="playerForm.errors.birth_date" />
                             </div>
 
@@ -908,13 +919,13 @@ const isFinalRosterLocked = computed(() => {
                             </div>
 
                             <div data-field="nik">
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Induk Kependudukan (NIK 16 Digit)</label>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">NIK / KIA (16 Digit)</label>
                                 <input
                                     v-model="playerForm.nik"
                                     type="text"
                                     maxlength="16"
                                     :disabled="isViewingPlayer"
-                                    placeholder="3201xxxxxxxxxxxx"
+                                    placeholder="3201xxxxxxxxxxxx (16 digit NIK / KIA)"
                                     class="input-field tabular-data"
                                     :class="[
                                         isViewingPlayer ? 'bg-slate-100 text-slate-600 cursor-not-allowed' : '',

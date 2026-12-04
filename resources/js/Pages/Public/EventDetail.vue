@@ -214,6 +214,13 @@ const eventJsonLd = computed(() => {
                                 <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white">
                                     {{ event.age_category }}
                                 </span>
+                                <span
+                                    v-if="event.gender_restriction && event.gender_restriction !== 'all'"
+                                    class="px-2.5 py-1 rounded-lg border"
+                                    :class="event.gender_restriction === 'female' ? 'bg-rose-50 text-rose-900 border-rose-200' : 'bg-sky-50 text-sky-900 border-sky-200'"
+                                >
+                                    {{ event.gender_restriction === 'female' ? 'Khusus Putri' : 'Khusus Putra' }}
+                                </span>
                                 <span class="px-2.5 py-1 rounded-lg bg-orange-50 text-orange-900 border border-orange-200">
                                     <template v-if="event.event_type === 'coaching_clinic'">Coaching Clinic &middot; Individu</template>
                                     <template v-else-if="event.event_type === 'audition'">Audisi &amp; Seleksi &middot; Individu</template>

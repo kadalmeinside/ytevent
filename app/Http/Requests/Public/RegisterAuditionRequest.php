@@ -21,6 +21,13 @@ class RegisterAuditionRequest extends FormRequest
         $event = $this->route('event');
         $isLoggedIn = $this->user() !== null;
         $presets = $event->normalizedFormPresets();
+        $genderRestriction = $event->effectiveGenderRestriction();
+        $allowedGenders = match ($genderRestriction) {
+            'male' => ['male'],
+            'female' => ['female'],
+            default => ['male', 'female'],
+        };
+        $emergencyContactMode = $event->effectiveEmergencyContactMode();
         $requiredDocuments = collect($event->required_documents ?? []);
         $extraDocumentsRequired = $requiredDocuments->contains(fn (string $document) => ! in_array($document, ['birth_certificate', 'family_card'], true));
 
@@ -57,15 +64,21 @@ class RegisterAuditionRequest extends FormRequest
                     }
                 },
             ],
-            'gender' => ['required', 'in:male,female'],
+            'gender' => ['required', Rule::in($allowedGenders)],
             'event_session_id' => [
                 'nullable',
                 Rule::exists('event_sessions', 'id')->where('event_id', $event->id),
             ],
 
             // Kontak Darurat & Legal
-            'emergency_contact_name' => ['required', 'string', 'max:150'],
-            'emergency_contact_phone' => ['required', 'string', 'max:30', 'regex:/^[0-9+\s\-()]{8,30}$/'],
+            'emergency_contact_name' => $emergencyContactMode === 'required'
+                ? ['required', 'string', 'max:150']
+                : ['nullable', 'string', 'max:150'],
+            'emergency_contact_phone' => $emergencyContactMode === 'required'
+                ? ['required', 'string', 'max:30', 'regex:/^[0-9+\s\-()]{8,30}$/']
+                : ($emergencyContactMode === 'optional'
+                    ? ['nullable', 'string', 'max:30', 'regex:/^[0-9+\s\-()]{8,30}$/']
+                    : ['nullable', 'string', 'max:30']),
             'emergency_contact_relation' => ['nullable', 'string', 'max:50'],
             'medical_notes' => ['nullable', 'string', 'max:1000'],
             'liability_waiver' => ['accepted'],
@@ -144,14 +157,24 @@ class RegisterAuditionRequest extends FormRequest
 
     public function messages(): array
     {
+        /** @var Event|null $event */
+        $event = $this->route('event');
+        $genderRestriction = $event ? $event->effectiveGenderRestriction() : 'all';
+        $genderInMessage = match ($genderRestriction) {
+            'male' => 'Event ini khusus untuk peserta Laki-laki (Putra).',
+            'female' => 'Event ini khusus untuk peserta Perempuan (Putri).',
+            default => 'Jenis kelamin tidak valid.',
+        };
+
         return [
             'full_name.required' => 'Nama lengkap atlet wajib diisi.',
-            'nik.required' => 'NIK 16 digit atlet wajib diisi.',
-            'nik.size' => 'NIK harus tepat berjumlah 16 digit angka.',
-            'nik.regex' => 'Format NIK hanya boleh berisi angka.',
-            'nik.unique' => 'NIK ini telah terdaftar pada event ini.',
+            'nik.required' => 'NIK / KIA 16 digit atlet wajib diisi.',
+            'nik.size' => 'NIK / KIA harus tepat berjumlah 16 digit angka.',
+            'nik.regex' => 'Format NIK / KIA hanya boleh berisi angka.',
+            'nik.unique' => 'NIK / KIA ini telah terdaftar pada event ini.',
             'birth_date.required' => 'Tanggal lahir atlet wajib diisi.',
             'gender.required' => 'Jenis kelamin atlet wajib dipilih.',
+            'gender.in' => $genderInMessage,
             'preferred_position.required' => 'Posisi utama bermain wajib dipilih.',
             'dominant_foot.required' => 'Kaki dominan wajib dipilih.',
             'height_cm.required' => 'Tinggi badan wajib diisi.',

@@ -96,6 +96,7 @@ class StoreEventRequest extends FormRequest
             'position_quota_caps' => ['nullable', 'array'],
             'form_presets' => ['nullable', 'array'],
             'form_presets.*' => ['boolean'],
+            'emergency_contact_mode' => ['sometimes', 'required', Rule::in(array_keys(Event::EMERGENCY_CONTACT_MODES))],
             'custom_fields_schema' => ['nullable', 'array'],
             'custom_fields_schema.*.key' => ['required', 'string', 'regex:/^[a-z][a-z0-9_]*$/', 'max:50'],
             'custom_fields_schema.*.label' => ['required', 'string', 'max:160'],
@@ -108,6 +109,7 @@ class StoreEventRequest extends FormRequest
             'starting_players_count' => ['sometimes', 'required', 'integer', 'min:1', 'max:11'],
             'dsp_cutoff_minutes' => ['sometimes', 'required', 'integer', 'min:0', 'max:180'],
             'age_category' => ['required', 'string', 'max:32'],
+            'gender_restriction' => ['sometimes', 'required', Rule::in(array_keys(Event::GENDER_RESTRICTIONS))],
             'min_birth_date' => ['nullable', 'date'],
             'max_birth_date' => [
                 'nullable',

@@ -493,6 +493,14 @@ class PublicEventController extends Controller
                         $ageIneligibleReason = 'Kelahiran melewati batas maksimal ' . $event->max_birth_date->format('d/m/Y');
                     }
 
+                    $genderRestriction = $event->effectiveGenderRestriction();
+                    if ($ageEligible && $genderRestriction !== 'all' && $child->gender !== $genderRestriction) {
+                        $ageEligible = false;
+                        $ageIneligibleReason = $genderRestriction === 'male'
+                            ? 'Event ini khusus untuk peserta Laki-laki (Putra)'
+                            : 'Event ini khusus untuk peserta Perempuan (Putri)';
+                    }
+
                     $alreadyInEvent = $registeredNiksInEvent->has($child->nik);
 
                     return [
@@ -711,6 +719,8 @@ class PublicEventController extends Controller
             'is_unlimited_quota' => $isUnlimited,
             'max_participants' => $event->max_participants,
             'age_category' => $event->age_category,
+            'gender_restriction' => $event->effectiveGenderRestriction(),
+            'gender_restriction_label' => Event::GENDER_RESTRICTIONS[$event->effectiveGenderRestriction()] ?? 'Campuran (Putra & Putri)',
             'min_birth_date' => $event->min_birth_date?->toDateString(),
             'max_birth_date' => $event->max_birth_date?->toDateString(),
             'max_teams' => $event->max_teams,
@@ -732,6 +742,7 @@ class PublicEventController extends Controller
 
         if ($detailed) {
             $data['form_presets'] = $event->normalizedFormPresets();
+            $data['emergency_contact_mode'] = $event->effectiveEmergencyContactMode();
             $data['custom_fields_schema'] = $event->custom_fields_schema ?? [];
             $data['position_quota_caps'] = $event->position_quota_caps ?? null;
             $data['min_players_per_team'] = $event->min_players_per_team;

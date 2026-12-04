@@ -29,7 +29,7 @@ const props = defineProps({
 const page = usePage();
 const isAuthenticated = computed(() => Boolean(page.props.auth?.user));
 
-const { formatRupiah, formatDate } = useFormatters();
+const { formatRupiah, formatDate, formatBirthDateRange } = useFormatters();
 const {
     applyValidation,
     isEmpty,
@@ -66,6 +66,18 @@ const sessions = computed(() => props.event.sessions || []);
 const requiredDocuments = computed(() => (props.event.required_documents || []).map((document) => document.type || document));
 const hasExtraDocument = computed(() => requiredDocuments.value.some((document) => !['birth_certificate', 'family_card'].includes(document)));
 
+const genderRestriction = computed(() => props.event.gender_restriction || 'all');
+const defaultGender = computed(() => (genderRestriction.value === 'female' ? 'female' : 'male'));
+const emergencyContactMode = computed(() => props.event.emergency_contact_mode || 'required');
+const showEmergencyContact = computed(() => emergencyContactMode.value !== 'hidden');
+const requireEmergencyContact = computed(() => emergencyContactMode.value === 'required');
+const birthDateRangeText = computed(() => {
+    const min = props.event.min_birth_date;
+    const max = props.event.max_birth_date;
+    if (!min && !max) return 'Semua usia (tanpa batas tanggal lahir)';
+    return formatBirthDateRange(min, max);
+});
+
 const form = useForm({
     source_participant_id: null,
 
@@ -80,7 +92,7 @@ const form = useForm({
     full_name: '',
     nik: '',
     birth_date: '',
-    gender: 'male',
+    gender: defaultGender.value,
     event_session_id: '',
 
     // Presets
@@ -269,7 +281,7 @@ const selectNewChild = () => {
     form.full_name = '';
     form.nik = '';
     form.birth_date = '';
-    form.gender = 'male';
+    form.gender = defaultGender.value;
     form.preferred_position = '';
     form.secondary_position = '';
     form.dominant_foot = presets.value.foot_dominance ? 'right' : '';
@@ -317,10 +329,17 @@ const validateSingleField = (field) => {
         case 'full_name':
             return isEmpty(form.full_name) ? 'Nama lengkap atlet wajib diisi.' : '';
         case 'nik':
-            if (isEmpty(form.nik)) return 'NIK 16 digit wajib diisi.';
-            return /^[0-9]{16}$/.test(form.nik) ? '' : 'NIK harus berupa 16 digit angka.';
+            if (isEmpty(form.nik)) return 'NIK / KIA 16 digit wajib diisi.';
+            return /^[0-9]{16}$/.test(form.nik) ? '' : 'NIK / KIA harus berupa 16 digit angka.';
         case 'birth_date':
-            return isEmpty(form.birth_date) ? 'Tanggal lahir atlet wajib diisi.' : '';
+            if (isEmpty(form.birth_date)) return 'Tanggal lahir atlet wajib diisi.';
+            if (props.event.min_birth_date && form.birth_date < props.event.min_birth_date) {
+                return `Tanggal lahir tidak boleh lebih awal dari ${formatDate(props.event.min_birth_date)}.`;
+            }
+            if (props.event.max_birth_date && form.birth_date > props.event.max_birth_date) {
+                return `Tanggal lahir tidak boleh melewati ${formatDate(props.event.max_birth_date)}.`;
+            }
+            return '';
         case 'preferred_position':
             return presets.value.position && isEmpty(form.preferred_position) ? 'Posisi utama wajib dipilih.' : '';
         case 'dominant_foot':
@@ -334,9 +353,13 @@ const validateSingleField = (field) => {
         case 'jersey_size':
             return presets.value.jersey_size && isEmpty(form.jersey_size) ? 'Ukuran jersey / kaos wajib dipilih.' : '';
         case 'emergency_contact_name':
+            if (!requireEmergencyContact.value) return '';
             return isEmpty(form.emergency_contact_name) ? 'Nama kontak darurat kedua wajib diisi.' : '';
         case 'emergency_contact_phone':
-            if (isEmpty(form.emergency_contact_phone)) return 'Nomor WhatsApp kontak darurat wajib diisi.';
+            if (!showEmergencyContact.value) return '';
+            if (isEmpty(form.emergency_contact_phone)) {
+                return requireEmergencyContact.value ? 'Nomor WhatsApp kontak darurat wajib diisi.' : '';
+            }
             return isValidIndonesianPhone(form.emergency_contact_phone)
                 ? ''
                 : 'Masukkan nomor WhatsApp kontak darurat yang valid.';
@@ -452,13 +475,17 @@ const submit = () => {
         }
 
         if (isEmpty(form.nik)) {
-            errs.nik = 'NIK 16 digit wajib diisi.';
+            errs.nik = 'NIK / KIA 16 digit wajib diisi.';
         } else if (!/^[0-9]{16}$/.test(form.nik)) {
-            errs.nik = 'NIK harus berupa 16 digit angka.';
+            errs.nik = 'NIK / KIA harus berupa 16 digit angka.';
         }
 
         if (isEmpty(form.birth_date)) {
             errs.birth_date = 'Tanggal lahir atlet wajib diisi.';
+        } else if (props.event.min_birth_date && form.birth_date < props.event.min_birth_date) {
+            errs.birth_date = `Tanggal lahir tidak boleh lebih awal dari ${formatDate(props.event.min_birth_date)}.`;
+        } else if (props.event.max_birth_date && form.birth_date > props.event.max_birth_date) {
+            errs.birth_date = `Tanggal lahir tidak boleh melewati ${formatDate(props.event.max_birth_date)}.`;
         }
 
         // 2. Presets
@@ -484,12 +511,17 @@ const submit = () => {
         }
 
         // 3. Kontak Darurat Cadangan
-        if (isEmpty(form.emergency_contact_name)) {
-            errs.emergency_contact_name = 'Nama kontak darurat kedua wajib diisi.';
-        }
+        if (requireEmergencyContact.value) {
+            if (isEmpty(form.emergency_contact_name)) {
+                errs.emergency_contact_name = 'Nama kontak darurat kedua wajib diisi.';
+            }
 
-        if (isEmpty(form.emergency_contact_phone)) {
-            errs.emergency_contact_phone = 'Nomor WhatsApp kontak darurat wajib diisi.';
+            if (isEmpty(form.emergency_contact_phone)) {
+                errs.emergency_contact_phone = 'Nomor WhatsApp kontak darurat wajib diisi.';
+            }
+        }
+        if (showEmergencyContact.value && !isEmpty(form.emergency_contact_phone) && !isValidIndonesianPhone(form.emergency_contact_phone)) {
+            errs.emergency_contact_phone = 'Masukkan nomor WhatsApp kontak darurat yang valid.';
         }
 
         // 4. Data Wali jika belum login
@@ -956,21 +988,21 @@ const submit = () => {
                         </div>
 
                         <div data-field="nik">
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">NIK (16 Digit) *</label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">NIK / KIA (16 Digit) *</label>
                             <input
                                 v-model="form.nik"
                                 type="text"
                                 maxlength="16"
                                 inputmode="numeric"
                                 :readonly="Boolean(selectedChild)"
-                                placeholder="3171xxxxxxxxxxxx"
+                                placeholder="3171xxxxxxxxxxxx (16 digit NIK / KIA)"
                                 class="input-field font-mono"
                                 :class="fieldClass('nik', selectedChild ? 'bg-slate-100 text-slate-700 cursor-not-allowed' : '')"
                                 @input="onFieldInput('nik')"
                                 @blur="onFieldBlur('nik')"
                             />
                             <p v-if="selectedChild" class="text-[11px] text-slate-500 mt-1">
-                                NIK dikunci mengikuti data profil anak yang dipilih.
+                                NIK / KIA dikunci mengikuti data profil anak yang dipilih.
                             </p>
                             <InputError :message="form.errors.nik" />
                         </div>
@@ -980,12 +1012,17 @@ const submit = () => {
                             <input
                                 v-model="form.birth_date"
                                 type="date"
+                                :min="event.min_birth_date || undefined"
+                                :max="event.max_birth_date || undefined"
                                 class="input-field"
                                 :class="fieldClass('birth_date')"
                                 @input="onFieldInput('birth_date')"
                                 @change="onFieldInput('birth_date')"
                                 @blur="onFieldBlur('birth_date')"
                             />
+                            <p class="text-[11px] text-slate-500 mt-1">
+                                Batas tanggal lahir: <strong class="text-slate-700">{{ birthDateRangeText }}</strong>
+                            </p>
                             <InputError :message="form.errors.birth_date" />
                         </div>
 
@@ -993,13 +1030,17 @@ const submit = () => {
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Kelamin *</label>
                             <select
                                 v-model="form.gender"
+                                :disabled="genderRestriction !== 'all'"
                                 class="input-field"
-                                :class="fieldClass('gender')"
+                                :class="fieldClass('gender', genderRestriction !== 'all' ? 'bg-slate-100 text-slate-700 cursor-not-allowed' : '')"
                                 @change="onFieldInput('gender')"
                             >
-                                <option value="male">Laki-laki (Putra)</option>
-                                <option value="female">Perempuan (Putri)</option>
+                                <option v-if="genderRestriction === 'all' || genderRestriction === 'male'" value="male">Laki-laki (Putra)</option>
+                                <option v-if="genderRestriction === 'all' || genderRestriction === 'female'" value="female">Perempuan (Putri)</option>
                             </select>
+                            <p v-if="genderRestriction !== 'all'" class="text-[11px] text-orange-800 mt-1 font-medium">
+                                {{ genderRestriction === 'male' ? 'Event ini khusus untuk peserta Laki-laki (Putra).' : 'Event ini khusus untuk peserta Perempuan (Putri).' }}
+                            </p>
                             <InputError :message="form.errors.gender" />
                         </div>
 
@@ -1216,10 +1257,11 @@ const submit = () => {
                 </div>
 
                 <!-- SEKSI 4: KONTAK DARURAT & CATATAN MEDIS -->
-                <div class="frosted-card p-6">
+                <div v-if="showEmergencyContact" class="frosted-card p-6">
                     <h2 class="text-sm sm:text-base font-bold text-slate-900 mb-1 flex items-center gap-2">
                         <span class="w-6 h-6 rounded-lg bg-orange-100 text-orange-700 font-bold text-xs flex items-center justify-center">4</span>
                         <span>Kontak Darurat Medis Lapangan</span>
+                        <span v-if="!requireEmergencyContact" class="text-[11px] font-semibold text-slate-500">(Opsional)</span>
                     </h2>
                     <p class="text-xs text-slate-500 mb-4">
                         SOP Keselamatan: Kontak darurat cadangan yang dapat dihubungi tim medis jika orang tua berhalangan.
@@ -1227,7 +1269,9 @@ const submit = () => {
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div data-field="emergency_contact_name">
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kontak Darurat *</label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">
+                                Nama Kontak Darurat <span v-if="requireEmergencyContact">*</span><span v-else class="font-normal text-slate-500">(Opsional)</span>
+                            </label>
                             <input
                                 v-model="form.emergency_contact_name"
                                 type="text"
@@ -1241,7 +1285,9 @@ const submit = () => {
                         </div>
 
                         <div data-field="emergency_contact_phone">
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor WhatsApp Darurat *</label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">
+                                Nomor WhatsApp Darurat <span v-if="requireEmergencyContact">*</span><span v-else class="font-normal text-slate-500">(Opsional)</span>
+                            </label>
                             <input
                                 v-model="form.emergency_contact_phone"
                                 type="tel"
@@ -1285,7 +1331,7 @@ const submit = () => {
                 <!-- SEKSI 5: UNGGAH DOKUMEN KEABSAHAN -->
                 <div class="frosted-card p-6">
                     <h2 class="text-sm sm:text-base font-bold text-slate-900 mb-1 flex items-center gap-2">
-                        <span class="w-6 h-6 rounded-lg bg-orange-100 text-orange-700 font-bold text-xs flex items-center justify-center">5</span>
+                        <span class="w-6 h-6 rounded-lg bg-orange-100 text-orange-700 font-bold text-xs flex items-center justify-center">{{ showEmergencyContact ? 5 : 4 }}</span>
                         <span>Unggah Berkas Keabsahan Atlet</span>
                     </h2>
                     <p class="text-xs text-slate-500 mb-4">
