@@ -150,6 +150,10 @@ const isPdf = computed(() => {
     return false;
 });
 
+const selectedFileSizeBytes = computed(() => {
+    return typeof File !== 'undefined' && selectedFile.value instanceof File ? selectedFile.value.size : 0;
+});
+
 const localPreview = computed(() => {
     if (selectedFile.value instanceof File) {
         return objectUrl.value;
@@ -476,7 +480,7 @@ const clearFile = (e) => {
                 :file-url="localPreview"
                 :is-pdf="isPdf"
                 :original-name="displayFileName"
-                :file-size="selectedFile instanceof File ? selectedFile.size : 0"
+                :file-size="selectedFileSizeBytes"
                 @close="isPreviewOpen = false"
             />
         </Teleport>
