@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Spatie\Permission\Models\Role;
 
 class AuditionRegistrationService
 {
@@ -160,14 +161,11 @@ class AuditionRegistrationService
                         'is_active' => true,
                     ]
                 );
+            }
 
-                if (! $user->hasRole('participant_parent') && ! $user->hasRole('team_manager')) {
-                    $user->assignRole('participant_parent');
-                }
-            } else {
-                if (! $user->hasRole('participant_parent') && ! $user->hasRole('team_manager')) {
-                    $user->assignRole('participant_parent');
-                }
+            if (! $user->hasRole('participant_parent') && ! $user->hasRole('team_manager')) {
+                Role::findOrCreate('participant_parent', 'web');
+                $user->assignRole('participant_parent');
             }
 
             // Resolve source participant for document reuse (when parent registers existing child)
