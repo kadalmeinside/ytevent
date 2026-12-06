@@ -1146,4 +1146,54 @@ class Phase8AuditionRegistrationAndScreeningTest extends TestCase
             ->assertStatus(422)
             ->assertJsonPath('gatekeeper_status', 'OUTSIDE_CHECKIN_WINDOW');
     }
+
+    public function test_backfill_command_dispatches_digital_pass_emails_once_for_existing_passed_participants(): void
+    {
+        Mail::fake();
+
+        $parent = User::factory()->create(['email' => 'ortu.backfill@example.com']);
+        $parent->assignRole('participant_parent');
+
+        $event = Event::create([
+            'name' => 'Audisi Backfill Pass',
+            'slug' => 'audisi-backfill-pass',
+            'venue_name' => 'Stadion Utama',
+            'city' => 'Jakarta',
+            'format' => 'audition',
+            'age_category' => 'U-15',
+            'event_type' => 'audition',
+            'participant_type' => 'individual',
+            'quota_type' => 'fixed',
+            'max_participants' => 50,
+            'registration_fee' => 0,
+            'required_documents' => ['birth_certificate'],
+            'status' => 'open',
+        ]);
+
+        AuditionParticipant::create([
+            'event_id' => $event->id,
+            'user_id' => $parent->id,
+            'registration_number' => 'AUD-2026-9001',
+            'full_name' => 'Dimas Saputra',
+            'nik' => '3171090000001111',
+            'birth_date' => '2012-03-10',
+            'gender' => 'male',
+            'screening_status' => 'passed',
+            'screening_code' => 'SCR-AUD-BACKFILL01',
+            'stage_status' => 'registered',
+            'status' => 'active',
+        ]);
+
+        // Jalankan pertama kali -> harus mengirim 1 email
+        $this->artisan('app:send-audition-digital-pass-emails', ['--event' => $event->slug])
+            ->assertExitCode(0);
+
+        Mail::assertSent(AuditionScreeningResultMail::class, 1);
+
+        // Jalankan kedua kali -> harus dilewati karena sudah tercatat di log
+        $this->artisan('app:send-audition-digital-pass-emails', ['--event' => $event->slug])
+            ->assertExitCode(0);
+
+        Mail::assertSent(AuditionScreeningResultMail::class, 1);
+    }
 }
