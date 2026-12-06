@@ -14,6 +14,7 @@ use App\Models\Event;
 use App\Models\Player;
 use App\Models\PlayerDocument;
 use App\Models\Team;
+use App\Services\EmailNotificationService;
 use App\Services\ScreeningService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -29,7 +30,8 @@ use Inertia\Response;
 class ScreeningController extends Controller
 {
     public function __construct(
-        protected ScreeningService $screeningService
+        protected ScreeningService $screeningService,
+        protected EmailNotificationService $emailService
     ) {}
 
     /**
@@ -801,6 +803,8 @@ class ScreeningController extends Controller
                 ]
             );
 
+            $this->emailService->sendAuditionScreeningResult($participant, 'passed');
+
             return redirect()->back()->with('success', "Peserta {$participant->full_name} dinyatakan LOLOS SCREENING! Digital Pass / E-Tiket ({$participant->registration_number}) resmi aktif.");
         }
 
@@ -821,6 +825,8 @@ class ScreeningController extends Controller
                 'participant_name' => $participant->full_name,
             ]
         );
+
+        $this->emailService->sendAuditionScreeningResult($participant, 'rejected', trim($notes));
 
         return redirect()->back()->with('success', "Peserta {$participant->full_name} berstatus REVISI BERKAS dengan catatan panitia.");
     }

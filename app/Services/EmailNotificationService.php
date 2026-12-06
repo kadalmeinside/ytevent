@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Jobs\SendLoggedEmailJob;
 use App\Mail\AuditionPaymentConfirmedMail;
+use App\Mail\AuditionScreeningResultMail;
 use App\Mail\PaymentConfirmedMail;
 use App\Mail\PaymentProofRejectedMail;
 use App\Mail\PaymentRefundedMail;
@@ -51,6 +52,25 @@ class EmailNotificationService
         return $this->queueAndLog(
             recipientEmail: $recipientEmail,
             mailable: new AuditionPaymentConfirmedMail($participant, $payment),
+            eventId: $participant->event_id,
+            teamId: null,
+        );
+    }
+
+    /**
+     * Kirim email hasil screening berkas & aktivasi Digital Pass peserta audisi individu.
+     */
+    public function sendAuditionScreeningResult(AuditionParticipant $participant, string $status, ?string $notes = null): ?EmailNotificationLog
+    {
+        $participant->loadMissing(['user', 'event', 'eventSession']);
+        $recipientEmail = $participant->user?->email;
+        if (! $recipientEmail) {
+            return null;
+        }
+
+        return $this->queueAndLog(
+            recipientEmail: $recipientEmail,
+            mailable: new AuditionScreeningResultMail($participant, $status, $notes),
             eventId: $participant->event_id,
             teamId: null,
         );

@@ -78,6 +78,14 @@ class AuditionAttendanceController extends Controller
         }
 
         $today = now()->toDateString();
+        if ($event->match_start_date && $today < $event->match_start_date->toDateString()) {
+            return response()->json(['success' => false, 'gatekeeper_status' => 'OUTSIDE_CHECKIN_WINDOW',
+                'message' => 'Check-in belum dibuka. Event baru dimulai pada ' . $event->match_start_date->format('d/m/Y') . '.'], 422);
+        }
+        if ($event->match_end_date && $today > $event->match_end_date->toDateString()) {
+            return response()->json(['success' => false, 'gatekeeper_status' => 'OUTSIDE_CHECKIN_WINDOW',
+                'message' => 'Check-in sudah ditutup karena tanggal pelaksanaan event telah berakhir.'], 422);
+        }
         if ($stage->stage_date?->toDateString() !== $today) {
             return response()->json(['success' => false, 'gatekeeper_status' => 'OUTSIDE_CHECKIN_WINDOW',
                 'message' => 'Check-in hanya dapat dilakukan pada tanggal tahap audisi.'], 422);

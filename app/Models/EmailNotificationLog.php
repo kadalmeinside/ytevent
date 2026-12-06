@@ -15,6 +15,7 @@ class EmailNotificationLog extends Model
         'TeamRegisteredMail' => 'Pendaftaran Tim & Tagihan',
         'PaymentConfirmedMail' => 'Konfirmasi Pembayaran Lunas',
         'AuditionPaymentConfirmedMail' => 'Konfirmasi Pembayaran Audisi Lunas',
+        'AuditionScreeningResultMail' => 'Hasil Screening & Digital Pass Audisi',
         'PaymentProofRejectedMail' => 'Penolakan Bukti Transfer',
         'PaymentRefundedMail' => 'Penyelesaian Pengembalian Dana (Refund)',
         'SlotExpiredMail' => 'Slot Kedaluwarsa',

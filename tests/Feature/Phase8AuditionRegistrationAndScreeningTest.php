@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\AuditionScreeningResultMail;
 use App\Models\AuditionParticipant;
 use App\Models\AuditionStage;
 use App\Models\Event;
@@ -13,6 +14,7 @@ use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -1030,5 +1032,118 @@ class Phase8AuditionRegistrationAndScreeningTest extends TestCase
                 ->where('event.min_birth_date', '2011-01-01')
                 ->where('event.max_birth_date', '2013-12-31')
             );
+    }
+
+    public function test_audition_screening_approval_and_rejection_queue_digital_pass_emails_and_gate_scan_respects_event_dates(): void
+    {
+        Mail::fake();
+
+        $officer = User::factory()->create();
+        $officer->assignRole('screening_officer');
+
+        $parent = User::factory()->create(['email' => 'ortu.pass@example.com']);
+        $parent->assignRole('participant_parent');
+
+        $event = Event::create([
+            'name' => 'Audisi Digital Pass 2026',
+            'slug' => 'audisi-digital-pass-2026',
+            'venue_name' => 'Stadion Utama',
+            'city' => 'Jakarta',
+            'format' => 'audition',
+            'age_category' => 'U-15',
+            'event_type' => 'audition',
+            'participant_type' => 'individual',
+            'quota_type' => 'fixed',
+            'max_participants' => 50,
+            'registration_fee' => 100000,
+            'match_start_date' => now()->addDays(3)->toDateString(),
+            'match_end_date' => now()->addDays(4)->toDateString(),
+            'required_documents' => ['birth_certificate'],
+            'status' => 'closed',
+        ]);
+
+        $stage = AuditionStage::create([
+            'event_id' => $event->id,
+            'stage_number' => 1,
+            'stage_name' => 'Tahap 1',
+            'stage_date' => now()->toDateString(),
+            'start_time' => '00:00',
+            'end_time' => '23:59',
+            'is_active' => true,
+            'is_completed' => false,
+        ]);
+
+        $participant = AuditionParticipant::create([
+            'event_id' => $event->id,
+            'user_id' => $parent->id,
+            'registration_number' => 'AUD-2026-8801',
+            'full_name' => 'Raka Pratama',
+            'nik' => '3171088800001111',
+            'birth_date' => '2012-04-12',
+            'gender' => 'male',
+            'screening_status' => 'submitted',
+            'stage_status' => 'registered',
+            'status' => 'active',
+        ]);
+
+        Payment::create([
+            'event_id' => $event->id,
+            'audition_participant_id' => $participant->id,
+            'invoice_number' => 'INV-AUD-8801',
+            'amount' => 100000,
+            'gateway_fee' => 0,
+            'total_amount' => 100000,
+            'method' => 'manual',
+            'status' => 'paid',
+            'paid_at' => now(),
+        ]);
+
+        // 1. Tolak / Minta Revisi -> email revisi terkirim
+        $this->actingAs($officer)
+            ->post(route('admin.screening.auditions.verify', ['participant' => $participant->id]), [
+                'status' => 'rejected',
+                'notes' => 'Foto akta kurang jelas.',
+            ])
+            ->assertRedirect();
+
+        Mail::assertSent(AuditionScreeningResultMail::class, function (AuditionScreeningResultMail $mail) use ($parent, $participant) {
+            return $mail->hasTo($parent->email)
+                && $mail->participant->id === $participant->id
+                && $mail->status === 'rejected'
+                && $mail->notes === 'Foto akta kurang jelas.';
+        });
+
+        // 2. Sahkan -> Digital Pass aktif & email aktivasi terkirim
+        $this->actingAs($officer)
+            ->post(route('admin.screening.auditions.verify', ['participant' => $participant->id]), [
+                'status' => 'passed',
+                'bib_number' => 27,
+            ])
+            ->assertRedirect();
+
+        $participant->refresh();
+        $this->assertSame('passed', $participant->screening_status);
+        $this->assertNotNull($participant->screening_code);
+
+        Mail::assertSent(AuditionScreeningResultMail::class, function (AuditionScreeningResultMail $mail) use ($parent, $participant) {
+            return $mail->hasTo($parent->email)
+                && $mail->participant->id === $participant->id
+                && $mail->status === 'passed';
+        });
+
+        $this->assertDatabaseHas('email_notification_logs', [
+            'recipient_email' => $parent->email,
+            'mailable_type' => 'AuditionScreeningResultMail',
+            'event_id' => $event->id,
+        ]);
+
+        // 3. Scan QR sebelum match_start_date ditolak dengan status OUTSIDE_CHECKIN_WINDOW
+        $this->actingAs($officer)
+            ->postJson(route('admin.auditions.scanner.check-in'), [
+                'stage_id' => $stage->id,
+                'code' => $participant->screening_code,
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('gatekeeper_status', 'OUTSIDE_CHECKIN_WINDOW');
     }
 }
