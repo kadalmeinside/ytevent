@@ -307,16 +307,6 @@ const eventJsonLd = computed(() => {
                                 >
                                     Tahapan Seleksi ({{ stages.length }})
                                 </button>
-                                <button
-                                    type="button"
-                                    role="tab"
-                                    :aria-selected="activeTab === 'participants'"
-                                    class="px-4 py-3 min-h-[44px] sm:min-h-0 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap"
-                                    :class="activeTab === 'participants' ? 'border-orange-600 text-orange-900' : 'border-transparent text-slate-600 hover:text-slate-900'"
-                                    @click="activeTab = 'participants'"
-                                >
-                                    Peserta Terverifikasi ({{ registeredParticipants.length }})
-                                </button>
                             </template>
 
                             <!-- Team Tournament Tabs -->
@@ -569,109 +559,6 @@ const eventJsonLd = computed(() => {
                                                     <p class="font-semibold text-slate-900 mb-1">Materi &amp; Tata Tertib Tahapan:</p>
                                                     <p class="whitespace-pre-line">{{ stage.instructions }}</p>
                                                 </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Tab: Participants (Peserta Terverifikasi untuk Audisi/Individu) -->
-                            <div v-else-if="activeTab === 'participants'">
-                                <div v-if="registeredParticipants.length === 0" class="text-center py-10 text-xs text-slate-600 space-y-1">
-                                    <svg class="w-10 h-10 mx-auto text-slate-400" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                                    </svg>
-                                    <p class="font-bold text-slate-900 text-sm">Belum Ada Peserta Terverifikasi</p>
-                                    <p class="text-slate-600">Peserta dengan pembayaran terkonfirmasi dan screening berkas sah akan tampil di sini.</p>
-                                </div>
-                                <div v-else>
-                                    <div class="mb-3 flex items-center justify-between text-xs text-slate-600">
-                                        <span>Menampilkan {{ registeredParticipants.length }} peserta terverifikasi dengan Digital Pass resmi.</span>
-                                    </div>
-
-                                    <!-- DESKTOP TABLE -->
-                                    <div class="hidden md:block overflow-x-auto">
-                                        <table class="w-full text-left border-collapse">
-                                            <thead>
-                                                <tr>
-                                                    <th class="table-th">ID Digital Pass</th>
-                                                    <th class="table-th">Peserta</th>
-                                                    <th class="table-th">Posisi Utama</th>
-                                                    <th class="table-th">Asal Klub / SSB</th>
-                                                    <th class="table-th text-right">Status Seleksi</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody class="divide-y divide-slate-100 bg-white">
-                                                <tr
-                                                    v-for="p in registeredParticipants"
-                                                    :key="p.id"
-                                                    class="hover:bg-orange-50/25 transition-colors"
-                                                >
-                                                    <td class="table-td">
-                                                        <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-lg font-mono font-black text-xs bg-slate-900 text-white whitespace-nowrap">
-                                                            {{ p.registration_number || ('PASS-' + p.id) }}
-                                                        </span>
-                                                    </td>
-                                                    <td class="table-td font-semibold text-slate-900">
-                                                        <div class="flex items-center gap-2.5">
-                                                            <div class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-xs shrink-0">#</div>
-                                                            <div>
-                                                                <span class="block leading-tight font-bold text-slate-900">{{ p.public_label }}</span>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-                                                    <td class="table-td text-xs text-slate-700">
-                                                        <span class="font-medium">{{ p.preferred_position || '-' }}</span>
-                                                        <span v-if="p.dominant_foot" class="text-slate-600 block text-[11px]">
-                                                            Kaki: {{ p.dominant_foot === 'right' ? 'Kanan' : (p.dominant_foot === 'left' ? 'Kiri' : 'Keduanya') }}
-                                                        </span>
-                                                    </td>
-                                                    <td class="table-td text-xs text-slate-600">Informasi peserta disimpan privat</td>
-                                                    <td class="table-td text-right">
-                                                        <span
-                                                            class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold"
-                                                            :class="{
-                                                                'bg-emerald-50 text-emerald-800 border border-emerald-200': p.stage_status === 'day_1_passed' || p.stage_status === 'day_2_passed' || p.stage_status === 'final_selected',
-                                                                'bg-rose-50 text-rose-800 border border-rose-200': p.stage_status === 'day_1_eliminated' || p.stage_status === 'day_2_eliminated',
-                                                                'bg-slate-100 text-slate-800 border border-slate-200': p.stage_status === 'registered' || !p.stage_status || p.stage_status === 'stage_1',
-                                                            }"
-                                                        >
-                                                            {{ p.stage_status_label || 'Terdaftar' }}
-                                                        </span>
-                                                    </td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-
-                                    <!-- MOBILE HIGH-DENSITY CARDS -->
-                                    <div class="md:hidden divide-y divide-slate-100">
-                                        <div
-                                            v-for="p in registeredParticipants"
-                                            :key="p.id"
-                                            class="py-3 flex items-center justify-between gap-2.5"
-                                        >
-                                            <div class="flex items-center gap-2.5 min-w-0">
-                                                <span class="font-mono text-xs font-black text-white bg-slate-900 px-1.5 py-0.5 rounded-lg shrink-0">
-                                                    {{ p.registration_number || ('PASS-' + p.id) }}
-                                                </span>
-                                                <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-xs shrink-0">#</div>
-                                                <div class="min-w-0">
-                                                    <h3 class="text-xs font-bold text-slate-900 leading-tight truncate">{{ p.public_label }}</h3>
-                                                    <p class="text-[11px] text-slate-600 truncate">{{ p.preferred_position || '-' }}</p>
-                                                </div>
-                                            </div>
-                                            <div class="shrink-0">
-                                                <span
-                                                    class="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-semibold"
-                                                    :class="{
-                                                        'bg-emerald-50 text-emerald-800 border border-emerald-200': p.stage_status === 'day_1_passed' || p.stage_status === 'day_2_passed' || p.stage_status === 'final_selected',
-                                                        'bg-rose-50 text-rose-800 border border-rose-200': p.stage_status === 'day_1_eliminated' || p.stage_status === 'day_2_eliminated',
-                                                        'bg-slate-100 text-slate-800 border border-slate-200': p.stage_status === 'registered' || !p.stage_status || p.stage_status === 'stage_1',
-                                                    }"
-                                                >
-                                                    {{ p.stage_status_label || 'Terdaftar' }}
-                                                </span>
                                             </div>
                                         </div>
                                     </div>

@@ -439,10 +439,7 @@ class Phase8AuditionRegistrationAndScreeningTest extends TestCase
             ->component('Public/EventDetail')
             ->has('stages', 2)
             ->where('stages.0.stage_name', 'Tahap 1: Screening Fisik & Tes Teknik')
-            ->has('registeredParticipants', 1)
-            ->where('registeredParticipants.0.registration_number', 'AUD-2026-ESP0101')
-            ->where('registeredParticipants.0.bib_number', 101)
-            ->where('registeredParticipants.0.public_label', 'Pass AUD-2026-ESP0101')
+            ->has('registeredParticipants', 0)
             ->where('event.participant_type', 'individual')
             ->where('event.format', 'audition')
         );

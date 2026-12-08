@@ -200,22 +200,6 @@ class PublicEventController extends Controller
                     'instructions' => $s->instructions,
                 ])
                 ->values();
-
-            $registeredParticipants = $event->auditionParticipants()
-                ->whereIn('status', ['active', 'confirmed', 'passed', 'registered'])
-                ->where('screening_status', 'passed')
-                ->orderByRaw('COALESCE(screening_verified_at, created_at) ASC, id ASC')
-                ->get()
-                ->map(fn (AuditionParticipant $p) => [
-                    'id' => $p->id,
-                    'registration_number' => $p->registration_number,
-                    'bib_number' => $p->bib_number,
-                    'public_label' => 'Pass ' . ($p->registration_number ?: ('#' . $p->id)),
-                    'preferred_position' => $p->preferred_position,
-                    'stage_status' => $p->stage_status,
-                    'stage_status_label' => AuditionParticipant::STAGE_STATUSES[$p->stage_status] ?? $p->stage_status,
-                ])
-                ->values();
         } else {
             $event->loadCount([
                 'teams as occupied_slots_count' => fn ($q) => $q->occupyingQuotaAt(now()),
