@@ -1126,6 +1126,7 @@ class EventController extends Controller
             ->values()
             ->all();
         $includeRegulation = (bool) ($validated['include_regulation_link'] ?? true);
+        $attachDigitalPass = (bool) ($validated['attach_digital_pass'] ?? false);
 
         if ($segment === 'test_self') {
             $actor = $request->user();
@@ -1175,9 +1176,11 @@ class EventController extends Controller
                         'name' => $participant->user?->name,
                         'team_id' => null,
                         'targets' => [],
+                        'participant_ids' => [],
                     ];
                 }
                 $recipients[$email]['targets'][] = $participant->full_name;
+                $recipients[$email]['participant_ids'][] = $participant->id;
             }
         } else {
             $query = Team::query()
@@ -1229,6 +1232,8 @@ class EventController extends Controller
                 participantNames: array_values(array_unique($recipient['targets'])),
                 teamId: $recipient['team_id'],
                 delaySeconds: $delaySeconds,
+                attachDigitalPass: $attachDigitalPass,
+                participantIds: $recipient['participant_ids'] ?? [],
             );
             $queuedCount++;
             $index++;

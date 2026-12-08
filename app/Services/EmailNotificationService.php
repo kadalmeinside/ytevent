@@ -83,6 +83,7 @@ class EmailNotificationService
      *
      * @param  array<int, string>  $checklistItems
      * @param  array<int, string>  $participantNames
+     * @param  array<int, int>  $participantIds
      */
     public function sendEventAnnouncement(
         Event $event,
@@ -95,6 +96,8 @@ class EmailNotificationService
         array $participantNames = [],
         ?int $teamId = null,
         ?int $delaySeconds = null,
+        bool $attachDigitalPass = false,
+        array $participantIds = [],
     ): EmailNotificationLog {
         return $this->queueAndLog(
             recipientEmail: $recipientEmail,
@@ -106,6 +109,8 @@ class EmailNotificationService
                 includeRegulationLink: $includeRegulationLink,
                 recipientName: $recipientName,
                 participantNames: $participantNames,
+                attachDigitalPass: $attachDigitalPass,
+                participantIds: $participantIds,
             ),
             eventId: $event->id,
             teamId: $teamId,

@@ -1282,7 +1282,7 @@ class Phase8AuditionRegistrationAndScreeningTest extends TestCase
             return $mail->hasTo($admin->email) && str_contains($mail->emailSubject, '[UJI COBA]');
         });
 
-        // 2. Blast ke segmen passed -> hanya 1 email terdeduplikasi ke ortu.blast@example.com
+        // 2. Blast ke segmen passed dengan attach_digital_pass = true -> hanya 1 email terdeduplikasi ke ortu.blast@example.com + 2 PDF attachment
         $this->actingAs($admin)
             ->post(route('admin.events.blast-email', ['event' => $event->id]), [
                 'target_segment' => 'passed',
@@ -1290,16 +1290,19 @@ class Phase8AuditionRegistrationAndScreeningTest extends TestCase
                 'additional_info' => 'Hadir 45 menit sebelum acara.',
                 'checklist_items' => ['Digital Pass', 'Sepatu Bola'],
                 'include_regulation_link' => true,
+                'attach_digital_pass' => true,
             ])
             ->assertRedirect();
 
         Mail::assertSent(EventAnnouncementMail::class, function (EventAnnouncementMail $mail) use ($parent) {
             $html = $mail->render();
+            $attachments = $mail->attachments();
 
             return $mail->hasTo($parent->email)
                 && in_array('Anak Pertama', $mail->participantNames, true)
                 && in_array('Anak Kedua', $mail->participantNames, true)
-                && str_contains($html, 'Anak Pertama');
+                && str_contains($html, 'Anak Pertama')
+                && count($attachments) === 2;
         });
 
         Mail::assertNotSent(EventAnnouncementMail::class, function (EventAnnouncementMail $mail) {

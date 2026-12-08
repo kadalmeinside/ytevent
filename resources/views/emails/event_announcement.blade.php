@@ -4,16 +4,16 @@
     <meta charset="utf-8">
     <title>{{ $emailSubject }}</title>
 </head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #F8FAFC; margin: 0; padding: 24px; color: #0F172A;">
-    <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 620px; margin: 0 auto; background-color: #FFFFFF; border-radius: 16px; border: 1px solid #E2E8F0; overflow: hidden;">
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #F8FAFC; margin: 0; padding: 10px 6px; color: #0F172A;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 680px; width: 100%; margin: 0 auto; background-color: #FFFFFF; border-radius: 14px; border: 1px solid #E2E8F0; overflow: hidden;">
         <tr>
-            <td style="background: linear-gradient(135deg, #EA580C, #DC2626); padding: 24px 32px; color: #FFFFFF;">
-                <div style="font-size: 20px; font-weight: 800;">YTEvent Football</div>
+            <td style="background: linear-gradient(135deg, #EA580C, #DC2626); padding: 20px 18px; color: #FFFFFF;">
+                <div style="font-size: 19px; font-weight: 800;">YTEvent Football</div>
                 <div style="font-size: 12px; opacity: 0.92; margin-top: 2px;">Informasi Resmi &amp; Regulasi: {{ $event->name }}</div>
             </td>
         </tr>
         <tr>
-            <td style="padding: 32px;">
+            <td style="padding: 20px 18px;">
                 <h1 style="font-size: 18px; font-weight: 700; color: #0F172A; margin: 0 0 12px 0;">
                     Halo{{ $recipientName ? ', ' . $recipientName : '' }}!
                 </h1>
@@ -26,7 +26,7 @@
                 @endif
 
                 <!-- Ringkasan Jadwal & Lokasi -->
-                <div style="background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 16px 20px; margin-bottom: 20px;">
+                <div style="background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 14px; margin-bottom: 18px;">
                     <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #64748B; margin-bottom: 8px;">
                         Jadwal &amp; Lokasi Pelaksanaan
                     </div>
@@ -52,7 +52,7 @@
                 @endif
 
                 @if (! empty($checklistItems))
-                    <div style="background-color: #FFF7ED; border: 1px solid #FED7AA; border-radius: 12px; padding: 16px 20px; margin-bottom: 24px;">
+                    <div style="background-color: #FFF7ED; border: 1px solid #FED7AA; border-radius: 10px; padding: 14px; margin-bottom: 20px;">
                         <div style="font-size: 13px; font-weight: 700; color: #9A3412; margin-bottom: 8px;">
                             Perlengkapan &amp; Berkas yang Wajib Dibawa
                         </div>

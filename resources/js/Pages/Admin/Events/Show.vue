@@ -158,6 +158,7 @@ const blastForm = useForm({
         'Jersey/kaos olahraga & air minum (tumbler) pribadi',
     ],
     include_regulation_link: true,
+    attach_digital_pass: false,
 });
 
 const openBlastModal = () => {
@@ -1349,6 +1350,23 @@ const birthDateSummary = computed(() => {
                         />
                         <label for="blast-include-regulation" class="text-xs font-medium text-slate-700 cursor-pointer">
                             Sertakan tombol unduh PDF Regulasi Resmi Event
+                        </label>
+                    </div>
+
+                    <div v-if="isIndividual" class="p-3 rounded-xl bg-orange-50/70 border border-orange-200 space-y-1">
+                        <label for="blast-attach-digital-pass" class="flex items-start gap-2.5 cursor-pointer">
+                            <input
+                                id="blast-attach-digital-pass"
+                                v-model="blastForm.attach_digital_pass"
+                                type="checkbox"
+                                class="mt-0.5 rounded border-slate-300 text-orange-600 focus:ring-orange-500"
+                            />
+                            <div class="text-xs">
+                                <span class="font-bold text-slate-900 block">Lampirkan PDF Digital Pass (Attachment)</span>
+                                <span class="text-[11px] text-slate-600 block mt-0.5">
+                                    Jika aktif, file PDF Digital Pass (E-Tiket + QR Code) akan dilampirkan otomatis pada email peserta yang sudah lolos screening &amp; lunas.
+                                </span>
+                            </div>
                         </label>
                     </div>
 

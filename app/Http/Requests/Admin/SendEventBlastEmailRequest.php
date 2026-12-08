@@ -25,6 +25,7 @@ class SendEventBlastEmailRequest extends FormRequest
             'checklist_items' => ['nullable', 'array', 'max:25'],
             'checklist_items.*' => ['nullable', 'string', 'max:200'],
             'include_regulation_link' => ['sometimes', 'boolean'],
+            'attach_digital_pass' => ['sometimes', 'boolean'],
         ];
     }
 
