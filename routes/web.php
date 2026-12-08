@@ -202,6 +202,7 @@ Route::middleware(['admin.portal'])->prefix('admin')->name('admin.')->group(func
         Route::post('/events/{event}/resync-slots', [AdminEventController::class, 'resyncEventSlots'])->name('events.resync-event-slots');
         Route::get('/events/{event}/edit', [AdminEventController::class, 'edit'])->name('events.edit');
         Route::post('/events/{event}/update', [AdminEventController::class, 'update'])->name('events.update');
+        Route::post('/events/{event}/blast-email', [AdminEventController::class, 'sendBlastEmail'])->name('events.blast-email');
 
         // Fase 5 & 6: Pusat Kendali Turnamen, Grup, Jadwal, Skor, & Pengumuman
         Route::post('/events/{event}/groups/generate', [AdminTournamentController::class, 'generateGroups'])->name('events.groups.generate');

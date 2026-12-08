@@ -3,14 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\SendEventBlastEmailRequest;
 use App\Http\Requests\Admin\StoreEventRequest;
 use App\Http\Requests\Admin\UpdateEventRequest;
+use App\Models\AuditLog;
 use App\Models\AuditionParticipant;
 use App\Models\AuditionStage;
 use App\Models\Event;
 use App\Models\ScoutingEvaluation;
 use App\Models\Team;
 use App\Models\TncVersion;
+use App\Services\EmailNotificationService;
 use App\Services\ImageOptimizationService;
 use App\Services\QuotaExpirationService;
 use App\Support\HtmlSanitizer;
@@ -1101,5 +1104,147 @@ class EventController extends Controller
         }
 
         return $existingEvent?->tnc_version_id;
+    }
+
+    /**
+     * Kirim email blast informasi pendaftaran, regulasi, dan perlengkapan wajib peserta ke antrean (Email Logs).
+     */
+    public function sendBlastEmail(
+        SendEventBlastEmailRequest $request,
+        Event $event,
+        EmailNotificationService $emailService
+    ): RedirectResponse {
+        $this->authorize('update', $event);
+        $validated = $request->validated();
+
+        $segment = $validated['target_segment'];
+        $subject = trim($validated['subject']);
+        $additionalInfo = isset($validated['additional_info']) ? trim((string) $validated['additional_info']) : null;
+        $checklistItems = collect($validated['checklist_items'] ?? [])
+            ->map(fn ($item) => trim((string) $item))
+            ->filter()
+            ->values()
+            ->all();
+        $includeRegulation = (bool) ($validated['include_regulation_link'] ?? true);
+
+        if ($segment === 'test_self') {
+            $actor = $request->user();
+            if (! $actor?->email) {
+                return back()->with('error', 'Akun Anda tidak memiliki alamat email untuk uji coba.');
+            }
+
+            $emailService->sendEventAnnouncement(
+                event: $event,
+                recipientEmail: $actor->email,
+                subject: '[UJI COBA] ' . $subject,
+                additionalInfo: $additionalInfo,
+                checklistItems: $checklistItems,
+                includeRegulationLink: $includeRegulation,
+                recipientName: $actor->name,
+                participantNames: [$event->isIndividual() ? 'Contoh Peserta Uji Coba' : 'Contoh Tim Uji Coba'],
+            );
+
+            return back()->with('success', "Email uji coba telah dimasukkan ke antrean untuk {$actor->email}. Cek statusnya di menu Email Logs.");
+        }
+
+        $recipients = [];
+
+        if ($event->isIndividual()) {
+            $query = AuditionParticipant::query()
+                ->where('event_id', $event->id)
+                ->with(['user:id,name,email', 'latestPayment'])
+                ->where('status', '!=', 'cancelled');
+
+            if ($segment === 'passed') {
+                $query->where('screening_status', 'passed');
+            }
+
+            $participants = $query->get();
+
+            foreach ($participants as $participant) {
+                if ($segment === 'paid' && ! $participant->isPaid()) {
+                    continue;
+                }
+                $email = strtolower(trim((string) $participant->user?->email));
+                if (! $email) {
+                    continue;
+                }
+                if (! isset($recipients[$email])) {
+                    $recipients[$email] = [
+                        'email' => $email,
+                        'name' => $participant->user?->name,
+                        'team_id' => null,
+                        'targets' => [],
+                    ];
+                }
+                $recipients[$email]['targets'][] = $participant->full_name;
+            }
+        } else {
+            $query = Team::query()
+                ->where('event_id', $event->id)
+                ->with('user:id,name,email')
+                ->whereNotIn('status', ['expired', 'cancelled']);
+
+            if ($segment === 'passed') {
+                $query->whereIn('screening_status', ['all_passed', 'locked_roster']);
+            } elseif ($segment === 'paid') {
+                $query->whereIn('status', ['active', 'locked_roster']);
+            }
+
+            $teams = $query->get();
+
+            foreach ($teams as $team) {
+                $email = strtolower(trim((string) ($team->manager_email ?: $team->user?->email)));
+                if (! $email) {
+                    continue;
+                }
+                if (! isset($recipients[$email])) {
+                    $recipients[$email] = [
+                        'email' => $email,
+                        'name' => $team->manager_name ?: $team->user?->name,
+                        'team_id' => $team->id,
+                        'targets' => [],
+                    ];
+                }
+                $recipients[$email]['targets'][] = $team->name;
+            }
+        }
+
+        if ($recipients === []) {
+            return back()->with('error', 'Tidak ditemukan penerima yang sesuai dengan segmen pilihan Anda pada event ini.');
+        }
+
+        $queuedCount = 0;
+        $index = 0;
+        foreach ($recipients as $recipient) {
+            $delaySeconds = $index >= 10 ? ($index - 9) * 2 : null;
+            $emailService->sendEventAnnouncement(
+                event: $event,
+                recipientEmail: $recipient['email'],
+                subject: $subject,
+                additionalInfo: $additionalInfo,
+                checklistItems: $checklistItems,
+                includeRegulationLink: $includeRegulation,
+                recipientName: $recipient['name'],
+                participantNames: array_values(array_unique($recipient['targets'])),
+                teamId: $recipient['team_id'],
+                delaySeconds: $delaySeconds,
+            );
+            $queuedCount++;
+            $index++;
+        }
+
+        AuditLog::record(
+            entity: $event,
+            action: 'event.blast_email.queued',
+            actor: $request->user(),
+            metadata: [
+                'target_segment' => $segment,
+                'recipient_count' => $queuedCount,
+                'subject' => $subject,
+            ]
+        );
+
+        return back()->with('success', "Berhasil memasukkan {$queuedCount} email blast ke antrean background (Email Logs).");
     }
 }

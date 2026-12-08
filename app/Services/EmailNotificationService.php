@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Jobs\SendLoggedEmailJob;
 use App\Mail\AuditionPaymentConfirmedMail;
 use App\Mail\AuditionScreeningResultMail;
+use App\Mail\EventAnnouncementMail;
 use App\Mail\PaymentConfirmedMail;
 use App\Mail\PaymentProofRejectedMail;
 use App\Mail\PaymentRefundedMail;
@@ -15,6 +16,7 @@ use App\Mail\SlotExpiredMail;
 use App\Mail\TeamRegisteredMail;
 use App\Models\AuditionParticipant;
 use App\Models\EmailNotificationLog;
+use App\Models\Event;
 use App\Models\Payment;
 use App\Models\Team;
 use App\Models\User;
@@ -73,6 +75,41 @@ class EmailNotificationService
             mailable: new AuditionScreeningResultMail($participant, $status, $notes),
             eventId: $participant->event_id,
             teamId: null,
+        );
+    }
+
+    /**
+     * Kirim email blast informasi pendaftaran, regulasi, dan perlengkapan wajib peserta event.
+     *
+     * @param  array<int, string>  $checklistItems
+     * @param  array<int, string>  $participantNames
+     */
+    public function sendEventAnnouncement(
+        Event $event,
+        string $recipientEmail,
+        string $subject,
+        ?string $additionalInfo = null,
+        array $checklistItems = [],
+        bool $includeRegulationLink = true,
+        ?string $recipientName = null,
+        array $participantNames = [],
+        ?int $teamId = null,
+        ?int $delaySeconds = null,
+    ): EmailNotificationLog {
+        return $this->queueAndLog(
+            recipientEmail: $recipientEmail,
+            mailable: new EventAnnouncementMail(
+                event: $event,
+                emailSubject: $subject,
+                additionalInfo: $additionalInfo,
+                checklistItems: $checklistItems,
+                includeRegulationLink: $includeRegulationLink,
+                recipientName: $recipientName,
+                participantNames: $participantNames,
+            ),
+            eventId: $event->id,
+            teamId: $teamId,
+            delaySeconds: $delaySeconds,
         );
     }
 
@@ -168,7 +205,8 @@ class EmailNotificationService
         string $recipientEmail,
         Mailable $mailable,
         ?int $eventId = null,
-        ?int $teamId = null
+        ?int $teamId = null,
+        ?int $delaySeconds = null,
     ): EmailNotificationLog {
         $subject = null;
         try {
@@ -192,7 +230,11 @@ class EmailNotificationService
         ]);
 
         try {
-            SendLoggedEmailJob::dispatch($log->id);
+            if ($delaySeconds !== null && $delaySeconds > 0) {
+                SendLoggedEmailJob::dispatch($log->id)->delay(now()->addSeconds($delaySeconds));
+            } else {
+                SendLoggedEmailJob::dispatch($log->id);
+            }
         } catch (Throwable $e) {
             report($e);
             $log->update([

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\AuditionScreeningResultMail;
+use App\Mail\EventAnnouncementMail;
 use App\Models\AuditionParticipant;
 use App\Models\AuditionStage;
 use App\Models\Event;
@@ -1192,5 +1193,120 @@ class Phase8AuditionRegistrationAndScreeningTest extends TestCase
             ->assertExitCode(0);
 
         Mail::assertSent(AuditionScreeningResultMail::class, 1);
+    }
+
+    public function test_admin_can_send_deduplicated_event_blast_email_and_test_self_via_background_log(): void
+    {
+        Mail::fake();
+
+        $admin = User::factory()->create(['email' => 'admin.blast@example.com']);
+        $admin->assignRole('superadmin');
+
+        $officer = User::factory()->create();
+        $officer->assignRole('screening_officer');
+
+        $parent = User::factory()->create(['name' => 'Bapak Budi', 'email' => 'ortu.blast@example.com']);
+        $parent->assignRole('participant_parent');
+
+        $event = Event::create([
+            'name' => 'Audisi Nasional 2026',
+            'slug' => 'audisi-nasional-2026',
+            'venue_name' => 'Stadion Madya',
+            'city' => 'Jakarta',
+            'format' => 'audition',
+            'age_category' => 'U-15',
+            'event_type' => 'audition',
+            'participant_type' => 'individual',
+            'quota_type' => 'fixed',
+            'max_participants' => 50,
+            'registration_fee' => 0,
+            'required_documents' => ['birth_certificate'],
+            'status' => 'open',
+        ]);
+
+        // 2 anak lolos screening dari 1 akun orang tua + 1 anak masih submitted
+        AuditionParticipant::create([
+            'event_id' => $event->id,
+            'user_id' => $parent->id,
+            'registration_number' => 'AUD-2026-001',
+            'full_name' => 'Anak Pertama',
+            'nik' => '3171000000000001',
+            'birth_date' => '2012-01-01',
+            'gender' => 'male',
+            'screening_status' => 'passed',
+            'status' => 'active',
+        ]);
+        AuditionParticipant::create([
+            'event_id' => $event->id,
+            'user_id' => $parent->id,
+            'registration_number' => 'AUD-2026-002',
+            'full_name' => 'Anak Kedua',
+            'nik' => '3171000000000002',
+            'birth_date' => '2012-02-02',
+            'gender' => 'male',
+            'screening_status' => 'passed',
+            'status' => 'active',
+        ]);
+        AuditionParticipant::create([
+            'event_id' => $event->id,
+            'user_id' => User::factory()->create(['email' => 'belum.lolos@example.com'])->id,
+            'registration_number' => 'AUD-2026-003',
+            'full_name' => 'Anak Belum Lolos',
+            'nik' => '3171000000000003',
+            'birth_date' => '2012-03-03',
+            'gender' => 'male',
+            'screening_status' => 'submitted',
+            'status' => 'active',
+        ]);
+
+        // Screening officer tanpa events.update tidak boleh blast
+        $this->actingAs($officer)
+            ->post(route('admin.events.blast-email', ['event' => $event->id]), [
+                'target_segment' => 'passed',
+                'subject' => 'Info Hari-H Audisi',
+            ])
+            ->assertStatus(403);
+
+        // 1. Uji coba ke email admin sendiri
+        $this->actingAs($admin)
+            ->post(route('admin.events.blast-email', ['event' => $event->id]), [
+                'target_segment' => 'test_self',
+                'subject' => 'Info Hari-H & Regulasi Audisi',
+                'additional_info' => 'Hadir 45 menit sebelum acara.',
+                'checklist_items' => ['Digital Pass', 'Sepatu Bola'],
+                'include_regulation_link' => true,
+            ])
+            ->assertRedirect();
+
+        Mail::assertSent(EventAnnouncementMail::class, function (EventAnnouncementMail $mail) use ($admin) {
+            return $mail->hasTo($admin->email) && str_contains($mail->emailSubject, '[UJI COBA]');
+        });
+
+        // 2. Blast ke segmen passed -> hanya 1 email terdeduplikasi ke ortu.blast@example.com
+        $this->actingAs($admin)
+            ->post(route('admin.events.blast-email', ['event' => $event->id]), [
+                'target_segment' => 'passed',
+                'subject' => 'Info Hari-H & Regulasi Audisi',
+                'additional_info' => 'Hadir 45 menit sebelum acara.',
+                'checklist_items' => ['Digital Pass', 'Sepatu Bola'],
+                'include_regulation_link' => true,
+            ])
+            ->assertRedirect();
+
+        Mail::assertSent(EventAnnouncementMail::class, function (EventAnnouncementMail $mail) use ($parent) {
+            return $mail->hasTo($parent->email)
+                && in_array('Anak Pertama', $mail->participantNames, true)
+                && in_array('Anak Kedua', $mail->participantNames, true);
+        });
+
+        Mail::assertNotSent(EventAnnouncementMail::class, function (EventAnnouncementMail $mail) {
+            return $mail->hasTo('belum.lolos@example.com');
+        });
+
+        $this->assertDatabaseHas('email_notification_logs', [
+            'recipient_email' => $parent->email,
+            'mailable_type' => 'EventAnnouncementMail',
+            'event_id' => $event->id,
+        ]);
     }
 }

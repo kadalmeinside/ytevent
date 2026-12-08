@@ -1,9 +1,10 @@
 <script setup>
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
+import InputError from '@/Components/InputError.vue';
 import { useFormatters } from '@/Composables/useFormatters';
 
 const props = defineProps({
@@ -142,6 +143,57 @@ const triggerResync = () => {
 
 const confirmActionModal = ref(null); // null | 'duplicate' | 'delete'
 const confirmProcessing = ref(false);
+
+const showBlastModal = ref(false);
+const blastForm = useForm({
+    target_segment: 'passed',
+    subject: `Informasi Penting & Regulasi - ${props.event.name}`,
+    additional_info: '',
+    checklist_items: [
+        props.event.participant_type === 'individual'
+            ? 'Digital Pass / E-Tiket (cetak atau tampilkan QR Code di HP)'
+            : 'ID Card Pemain & Daftar Skuad (DSP)',
+        'Kartu Identitas Asli (KIA / Kartu Pelajar / Fotokopi Akta)',
+        'Sepatu bola dan pelindung tulang kering (shin guard / deker)',
+        'Jersey/kaos olahraga & air minum (tumbler) pribadi',
+    ],
+    include_regulation_link: true,
+});
+
+const openBlastModal = () => {
+    blastForm.clearErrors();
+    showBlastModal.value = true;
+};
+
+const addChecklistItem = () => {
+    if (blastForm.checklist_items.length < 25) {
+        blastForm.checklist_items.push('');
+    }
+};
+
+const removeChecklistItem = (index) => {
+    blastForm.checklist_items.splice(index, 1);
+};
+
+const submitBlastEmail = (isTest = false) => {
+    const originalSegment = blastForm.target_segment;
+    if (isTest) {
+        blastForm.target_segment = 'test_self';
+    }
+    blastForm.post(route('admin.events.blast-email', { event: props.event.id }), {
+        preserveScroll: true,
+        onSuccess: () => {
+            if (!isTest) {
+                showBlastModal.value = false;
+            }
+        },
+        onFinish: () => {
+            if (isTest) {
+                blastForm.target_segment = originalSegment;
+            }
+        },
+    });
+};
 
 const executeEventLifecycleAction = () => {
     if (!confirmActionModal.value || confirmProcessing.value) return;
@@ -347,6 +399,19 @@ const birthDateSummary = computed(() => {
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                             </svg>
                             <span>Sync Kuota</span>
+                        </button>
+
+                        <button
+                            v-if="can('events.update')"
+                            type="button"
+                            class="btn-sm-secondary inline-flex items-center gap-1.5"
+                            title="Kirim blast email informasi pendaftaran, regulasi, dan perlengkapan wajib"
+                            @click="openBlastModal"
+                        >
+                            <svg class="w-3.5 h-3.5 text-orange-600" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                            </svg>
+                            <span>Blast Email</span>
                         </button>
 
                         <Link
@@ -1189,6 +1254,126 @@ const birthDateSummary = computed(() => {
             @confirm="executeEventLifecycleAction"
             @close="confirmActionModal = null"
         />
+
+        <!-- Modal Blast Email Informasi & Regulasi -->
+        <div
+            v-if="showBlastModal"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto"
+            @click.self="showBlastModal = false"
+        >
+            <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8">
+                <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Blast Email Informasi &amp; Regulasi Event</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            Email masuk ke antrean background (Email Logs) dengan status &amp; log pengiriman terpantau.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                        @click="showBlastModal = false"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <form class="p-6 space-y-4 max-h-[75vh] overflow-y-auto" @submit.prevent="submitBlastEmail(false)">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Target Segmen Penerima</label>
+                        <select v-model="blastForm.target_segment" class="input-field text-xs">
+                            <option value="passed">
+                                {{ isIndividual ? 'Peserta Lolos Screening (Digital Pass Aktif)' : 'Tim Lolos Screening / Skuad Terkunci' }}
+                            </option>
+                            <option value="paid">
+                                {{ isIndividual ? 'Semua Peserta Lunas (Termasuk Menunggu Screening)' : 'Semua Tim Aktif / Lunas' }}
+                            </option>
+                            <option value="all_active">Seluruh Pendaftar Aktif (Lunas &amp; Menunggu Pembayaran)</option>
+                        </select>
+                        <InputError :message="blastForm.errors.target_segment" />
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Subjek Email *</label>
+                        <input v-model="blastForm.subject" type="text" class="input-field text-xs" required />
+                        <InputError :message="blastForm.errors.subject" />
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Informasi Tambahan Pendaftaran / Hari-H</label>
+                        <textarea
+                            v-model="blastForm.additional_info"
+                            rows="4"
+                            class="input-field text-xs"
+                            placeholder="Contoh: Peserta wajib hadir 45 menit sebelum sesi dimulai di Pintu Timur Stadion untuk verifikasi ulang..."
+                        ></textarea>
+                        <InputError :message="blastForm.errors.additional_info" />
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-bold text-slate-700">Daftar Perlengkapan &amp; Berkas Wajib Dibawa</label>
+                            <button type="button" class="text-xs font-semibold text-orange-700 hover:underline" @click="addChecklistItem">
+                                + Tambah Poin
+                            </button>
+                        </div>
+                        <div class="space-y-2">
+                            <div v-for="(item, idx) in blastForm.checklist_items" :key="idx" class="flex items-center gap-2">
+                                <input
+                                    v-model="blastForm.checklist_items[idx]"
+                                    type="text"
+                                    class="input-field text-xs flex-1"
+                                    placeholder="Tuliskan item wajib dibawa..."
+                                />
+                                <button
+                                    type="button"
+                                    class="btn-sm-danger px-2.5 py-2"
+                                    title="Hapus poin"
+                                    @click="removeChecklistItem(idx)"
+                                >
+                                    &times;
+                                </button>
+                            </div>
+                        </div>
+                        <InputError :message="blastForm.errors.checklist_items" />
+                    </div>
+
+                    <div v-if="event.regulation_pdf_url" class="flex items-center gap-2 pt-1">
+                        <input
+                            id="blast-include-regulation"
+                            v-model="blastForm.include_regulation_link"
+                            type="checkbox"
+                            class="rounded border-slate-300 text-orange-600 focus:ring-orange-500"
+                        />
+                        <label for="blast-include-regulation" class="text-xs font-medium text-slate-700 cursor-pointer">
+                            Sertakan tombol unduh PDF Regulasi Resmi Event
+                        </label>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <button
+                            type="button"
+                            class="btn-secondary text-xs"
+                            :disabled="blastForm.processing"
+                            @click="submitBlastEmail(true)"
+                        >
+                            Kirim Uji Coba ke Email Saya
+                        </button>
+
+                        <div class="flex items-center gap-2">
+                            <button type="button" class="btn-secondary text-xs" @click="showBlastModal = false">
+                                Batal
+                            </button>
+                            <button type="submit" class="btn-pitch text-xs" :disabled="blastForm.processing">
+                                {{ blastForm.processing ? 'Memasukkan ke Antrean...' : 'Kirim Blast ke Antrean' }}
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
     </AdminLayout>
 </template>
 
