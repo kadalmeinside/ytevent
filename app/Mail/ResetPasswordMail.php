@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Models\SystemSetting;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -20,8 +21,10 @@ class ResetPasswordMail extends Mailable
 
     public function envelope(): Envelope
     {
+        $brand = SystemSetting::appName();
+
         return new Envelope(
-            subject: '[YTEvent] Permohonan Atur Ulang Kata Sandi Akun',
+            subject: "[{$brand}] Permohonan Atur Ulang Kata Sandi Akun",
         );
     }
 

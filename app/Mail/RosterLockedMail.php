@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Models\SystemSetting;
 use App\Models\Team;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -17,8 +18,10 @@ class RosterLockedMail extends Mailable
 
     public function envelope(): Envelope
     {
+        $brand = SystemSetting::appName();
+
         return new Envelope(
-            subject: "[YTEvent] Skuad Final {$this->team->name} Resmi Terkunci - Akreditasi Siap Diunduh",
+            subject: "[{$brand}] Skuad Final {$this->team->name} Resmi Terkunci - Akreditasi Siap Diunduh",
         );
     }
 

@@ -2,8 +2,9 @@
 
 namespace App\Mail;
 
-use App\Models\Team;
 use App\Models\Payment;
+use App\Models\SystemSetting;
+use App\Models\Team;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -21,8 +22,10 @@ class TeamRegisteredMail extends Mailable
 
     public function envelope(): Envelope
     {
+        $brand = SystemSetting::appName();
+
         return new Envelope(
-            subject: "[YTEvent] Konfirmasi Pendaftaran Tim: {$this->team->name} & Tagihan Reservasi Slot",
+            subject: "[{$brand}] Konfirmasi Pendaftaran Tim: {$this->team->name} & Tagihan Reservasi Slot",
         );
     }
 

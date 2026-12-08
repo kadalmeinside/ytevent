@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Models\SystemSetting;
 use App\Models\Team;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -19,8 +20,10 @@ class SlotExpiredMail extends Mailable
 
     public function envelope(): Envelope
     {
+        $brand = SystemSetting::appName();
+
         return new Envelope(
-            subject: "[YTEvent] Pemberitahuan: Batas Reservasi Kuota Tim {$this->team->name} Telah Kedaluwarsa",
+            subject: "[{$brand}] Pemberitahuan: Batas Reservasi Kuota Tim {$this->team->name} Telah Kedaluwarsa",
         );
     }
 

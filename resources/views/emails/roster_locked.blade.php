@@ -8,8 +8,7 @@
     <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; background-color: #FFFFFF; border-radius: 16px; border: 1px solid #E2E8F0; overflow: hidden;">
         <tr>
             <td style="background: linear-gradient(135deg, #16A34A, #15803D); padding: 24px 32px; color: #FFFFFF;">
-                <div style="font-size: 20px; font-weight: 800; letter-spacing: -0.5px;">YTEvent Football</div>
-                <div style="font-size: 12px; opacity: 0.9; margin-top: 2px;">Skuad Final Resmi Terkunci</div>
+                @include('emails.partials.brand_heading', ['subtitle' => 'Skuad Final Resmi Terkunci'])
             </td>
         </tr>
         <tr>
@@ -46,7 +45,7 @@
         </tr>
         <tr>
             <td style="background-color: #F8FAFC; border-top: 1px solid #E2E8F0; padding: 16px 32px; font-size: 11px; color: #94A3B8; text-align: center;">
-                YTEvent Multi-Event Football Tournament System &bull; Daftar pemain tidak dapat diubah setelah skuad terkunci.
+                {{ $appName }} - {{ $appTagline }} &bull; Daftar pemain tidak dapat diubah setelah skuad terkunci.
             </td>
         </tr>
     </table>

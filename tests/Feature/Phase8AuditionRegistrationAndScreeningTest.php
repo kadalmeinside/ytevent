@@ -1315,4 +1315,61 @@ class Phase8AuditionRegistrationAndScreeningTest extends TestCase
             'event_id' => $event->id,
         ]);
     }
+
+    public function test_email_templates_and_subjects_use_dynamic_app_name_and_tagline(): void
+    {
+        SystemSetting::set('app_name', 'Persija Academy Portal', 'text', 'branding');
+        SystemSetting::set('app_tagline', 'Official Youth Development System', 'text', 'branding');
+
+        $event = Event::create([
+            'name' => 'Open Selection 2026',
+            'slug' => 'open-selection-branding-2026',
+            'venue_name' => 'Stadion Madya',
+            'city' => 'Jakarta',
+            'format' => 'audition',
+            'age_category' => 'U-15',
+            'event_type' => 'audition',
+            'participant_type' => 'individual',
+            'quota_type' => 'fixed',
+            'max_participants' => 50,
+            'registration_fee' => 0,
+            'required_documents' => ['birth_certificate'],
+            'status' => 'open',
+        ]);
+
+        $parent = User::factory()->create([
+            'name' => 'Wali Test',
+            'email' => 'wali.branding@example.com',
+        ]);
+
+        $participant = AuditionParticipant::create([
+            'event_id' => $event->id,
+            'user_id' => $parent->id,
+            'registration_number' => 'AUD-BRAND-001',
+            'full_name' => 'Pemain Branding',
+            'nik' => '3171000000000099',
+            'birth_date' => '2012-01-01',
+            'gender' => 'male',
+            'screening_status' => 'passed',
+            'status' => 'active',
+        ]);
+
+        $announcementMail = new EventAnnouncementMail(
+            event: $event,
+            emailSubject: 'Info Resmi Seleksi',
+            recipientName: $parent->name,
+            participantNames: [$participant->full_name],
+        );
+
+        $announcementHtml = $announcementMail->render();
+        $this->assertStringContainsString('Persija Academy Portal', $announcementHtml);
+        $this->assertStringContainsString('Official Youth Development System', $announcementHtml);
+        $this->assertStringNotContainsString('YTEvent Football', $announcementHtml);
+
+        $screeningMail = new AuditionScreeningResultMail($participant, 'passed');
+        $this->assertStringStartsWith('[Persija Academy Portal]', $screeningMail->envelope()->subject);
+        $screeningHtml = $screeningMail->render();
+        $this->assertStringContainsString('Persija Academy Portal', $screeningHtml);
+        $this->assertStringContainsString('Official Youth Development System', $screeningHtml);
+    }
 }

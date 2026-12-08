@@ -2,8 +2,9 @@
 
 namespace App\Mail;
 
-use App\Models\Team;
 use App\Models\Payment;
+use App\Models\SystemSetting;
+use App\Models\Team;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -22,8 +23,10 @@ class PaymentProofRejectedMail extends Mailable
 
     public function envelope(): Envelope
     {
+        $brand = SystemSetting::appName();
+
         return new Envelope(
-            subject: "[YTEvent] Perhatian: Bukti Pembayaran Tim {$this->team->name} Perlu Revisi",
+            subject: "[{$brand}] Perhatian: Bukti Pembayaran Tim {$this->team->name} Perlu Revisi",
         );
     }
 

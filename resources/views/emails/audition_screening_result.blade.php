@@ -8,10 +8,11 @@
     <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 680px; width: 100%; margin: 0 auto; background-color: #FFFFFF; border-radius: 14px; border: 1px solid #E2E8F0; overflow: hidden;">
         <tr>
             <td style="background: {{ $isPassed ? 'linear-gradient(135deg, #16A34A, #15803D)' : 'linear-gradient(135deg, #E11D48, #BE123C)' }}; padding: 20px 18px; color: #FFFFFF;">
-                <div style="font-size: 19px; font-weight: 800;">YTEvent Football</div>
-                <div style="font-size: 12px; opacity: 0.9; margin-top: 2px;">
-                    {{ $isPassed ? 'Screening Berkas Sah: Digital Pass Resmi Aktif' : 'Status Screening: Perlu Revisi Berkas' }}
-                </div>
+                @include('emails.partials.brand_heading', [
+                    'subtitle' => $isPassed
+                        ? 'Screening Berkas Sah: Digital Pass Resmi Aktif'
+                        : 'Status Screening: Perlu Revisi Berkas',
+                ])
             </td>
         </tr>
         <tr>

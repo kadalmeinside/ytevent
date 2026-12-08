@@ -66,5 +66,37 @@ class SystemSetting extends Model
             default => $value,
         };
     }
+
+    /**
+     * Ambil nama aplikasi aktif dengan fallback aman.
+     */
+    public static function appName(): string
+    {
+        $fallback = (string) config('app.name', 'YTEvent Football');
+
+        try {
+            $value = trim((string) static::get('app_name', $fallback));
+
+            return $value !== '' ? $value : $fallback;
+        } catch (\Throwable) {
+            return $fallback;
+        }
+    }
+
+    /**
+     * Ambil tagline aplikasi aktif dengan fallback aman.
+     */
+    public static function appTagline(): string
+    {
+        $fallback = 'Multi-Event Competition Portal';
+
+        try {
+            $value = trim((string) static::get('app_tagline', $fallback));
+
+            return $value !== '' ? $value : $fallback;
+        } catch (\Throwable) {
+            return $fallback;
+        }
+    }
 }
 

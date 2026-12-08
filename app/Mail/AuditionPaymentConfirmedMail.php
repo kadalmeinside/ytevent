@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\AuditionParticipant;
 use App\Models\Payment;
+use App\Models\SystemSetting;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -21,8 +22,10 @@ class AuditionPaymentConfirmedMail extends Mailable
 
     public function envelope(): Envelope
     {
+        $brand = SystemSetting::appName();
+
         return new Envelope(
-            subject: "[YTEvent] Pembayaran Audisi Diterima! Peserta {$this->participant->full_name} Resmi Aktif",
+            subject: "[{$brand}] Pembayaran Audisi Diterima! Peserta {$this->participant->full_name} Resmi Aktif",
         );
     }
 

@@ -8,8 +8,7 @@
     <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 680px; width: 100%; margin: 0 auto; background-color: #FFFFFF; border-radius: 14px; border: 1px solid #E2E8F0; overflow: hidden;">
         <tr>
             <td style="background: linear-gradient(135deg, #EA580C, #DC2626); padding: 20px 18px; color: #FFFFFF;">
-                <div style="font-size: 19px; font-weight: 800;">YTEvent Football</div>
-                <div style="font-size: 12px; opacity: 0.92; margin-top: 2px;">Informasi Resmi &amp; Regulasi: {{ $event->name }}</div>
+                @include('emails.partials.brand_heading', ['subtitle' => 'Informasi Resmi & Regulasi: ' . $event->name])
             </td>
         </tr>
         <tr>

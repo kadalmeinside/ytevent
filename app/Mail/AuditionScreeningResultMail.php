@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\AuditionParticipant;
+use App\Models\SystemSetting;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -21,9 +22,10 @@ class AuditionScreeningResultMail extends Mailable
 
     public function envelope(): Envelope
     {
+        $brand = SystemSetting::appName();
         $subject = $this->status === 'passed'
-            ? "[YTEvent] Berkas Disahkan! Digital Pass {$this->participant->full_name} Resmi Aktif"
-            : "[YTEvent] Perlu Revisi Berkas Audisi - {$this->participant->full_name}";
+            ? "[{$brand}] Berkas Disahkan! Digital Pass {$this->participant->full_name} Resmi Aktif"
+            : "[{$brand}] Perlu Revisi Berkas Audisi - {$this->participant->full_name}";
 
         return new Envelope(subject: $subject);
     }

@@ -2,8 +2,9 @@
 
 namespace App\Mail;
 
-use App\Models\Team;
 use App\Models\Payment;
+use App\Models\SystemSetting;
+use App\Models\Team;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -21,8 +22,10 @@ class PaymentConfirmedMail extends Mailable
 
     public function envelope(): Envelope
     {
+        $brand = SystemSetting::appName();
+
         return new Envelope(
-            subject: "[YTEvent] Pembayaran Diterima! Status Tim {$this->team->name} Resmi Aktif",
+            subject: "[{$brand}] Pembayaran Diterima! Status Tim {$this->team->name} Resmi Aktif",
         );
     }
 
