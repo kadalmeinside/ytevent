@@ -1,6 +1,6 @@
 <script setup>
-import { reactive } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { reactive, computed } from 'vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import TableSkeletonCard from '@/Components/Skeletons/TableSkeletonCard.vue';
 import { useNavigationLoading } from '@/Composables/useNavigationLoading';
@@ -29,6 +29,14 @@ const filterState = reactive({
     status: props.filters.status || '',
     search: props.filters.search || '',
 });
+
+const page = usePage();
+const user = computed(() => page.props.auth?.user || null);
+const can = (permission) => {
+    if (!user.value) return false;
+    if (user.value.roles?.includes('superadmin')) return true;
+    return user.value.permissions?.includes(permission) || false;
+};
 
 const { isPartialLoading } = useNavigationLoading();
 
@@ -175,7 +183,7 @@ const setStatusFilter = (status) => {
                             <span>Buka Split-View Event</span>
                         </Link>
                         <Link
-                            v-if="filterState.event_id"
+                            v-if="filterState.event_id && can('events.view')"
                             :href="route('admin.events.show', { event: filterState.event_id })"
                             class="btn-secondary text-xs shrink-0 inline-flex items-center gap-1.5"
                         >
@@ -253,7 +261,7 @@ const setStatusFilter = (status) => {
 
                                 <p class="text-xs font-semibold text-orange-700">
                                     <Link
-                                        v-if="p.event?.id"
+                                        v-if="p.event?.id && can('events.view')"
                                         :href="route('admin.events.show', { event: p.event.id })"
                                         class="hover:underline"
                                     >

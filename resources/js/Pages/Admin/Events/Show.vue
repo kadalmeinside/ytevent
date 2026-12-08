@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
@@ -46,6 +46,13 @@ const props = defineProps({
 });
 
 const { formatRupiah, formatDate } = useFormatters();
+const page = usePage();
+const user = computed(() => page.props.auth?.user || null);
+const can = (permission) => {
+    if (!user.value) return false;
+    if (user.value.roles?.includes('superadmin')) return true;
+    return user.value.permissions?.includes(permission) || false;
+};
 
 const isIndividual = computed(() => props.event.participant_type === 'individual');
 const isAudition = computed(() => props.event.event_type === 'audition');
@@ -321,6 +328,7 @@ const birthDateSummary = computed(() => {
                         </Link>
 
                         <button
+                            v-if="can('events.update')"
                             type="button"
                             class="btn-sm-secondary inline-flex items-center gap-1.5"
                             :class="{ 'opacity-50 cursor-not-allowed': syncing }"
@@ -342,6 +350,7 @@ const birthDateSummary = computed(() => {
                         </button>
 
                         <Link
+                            v-if="can('events.update')"
                             :href="route('admin.events.edit', { event: event.id })"
                             :class="isIndividual ? 'btn-sm-pitch inline-flex items-center gap-1.5' : 'btn-sm-secondary inline-flex items-center gap-1.5'"
                         >
@@ -352,6 +361,7 @@ const birthDateSummary = computed(() => {
                         </Link>
 
                         <button
+                            v-if="can('events.create')"
                             type="button"
                             class="btn-sm-secondary inline-flex items-center gap-1.5"
                             title="Salin seluruh konfigurasi event ini menjadi Draft baru"
@@ -364,7 +374,7 @@ const birthDateSummary = computed(() => {
                         </button>
 
                         <button
-                            v-if="(event.total_registrants || summary.total || 0) === 0 && Number(event.occupied_slots || 0) === 0"
+                            v-if="can('events.delete') && (event.total_registrants || summary.total || 0) === 0 && Number(event.occupied_slots || 0) === 0"
                             type="button"
                             class="btn-sm-secondary text-rose-700 border-rose-200 hover:bg-rose-50 inline-flex items-center gap-1.5"
                             title="Hapus draft event karena belum memiliki pendaftar"

@@ -203,9 +203,12 @@ class SecurityHardeningTest extends TestCase
             ],
             'screening_officer' => [
                 '/admin/dashboard' => 200,
+                '/admin/events' => 200,
+                '/admin/events/create' => 403,
                 '/admin/users' => 403,
                 '/admin/payments/manual-verification' => 403,
                 '/admin/screening' => 200,
+                '/admin/screening/auditions' => 200,
             ],
         ];
 

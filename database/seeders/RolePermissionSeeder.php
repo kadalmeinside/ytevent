@@ -91,6 +91,7 @@ class RolePermissionSeeder extends Seeder
 
         $screeningRole->syncPermissions([
             'dashboard.admin.view',
+            'events.view',
             'teams.view_all',
             'screening.view_queue',
             'screening.verify_player',

@@ -1,6 +1,6 @@
 <script setup>
-import { ref } from 'vue';
-import { Link, Head, router } from '@inertiajs/vue3';
+import { ref, computed } from 'vue';
+import { Link, Head, router, usePage } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import { useFormatters } from '@/Composables/useFormatters';
@@ -16,7 +16,15 @@ const props = defineProps({
     },
 });
 
-const { formatRupiah, formatDate } = useFormatters();
+const page = usePage();
+const user = computed(() => page.props.auth?.user || null);
+const can = (permission) => {
+    if (!user.value) return false;
+    if (user.value.roles?.includes('superadmin')) return true;
+    return user.value.permissions?.includes(permission) || false;
+};
+
+const { formatRupiah } = useFormatters();
 
 const isSyncing = ref(false);
 
@@ -187,6 +195,7 @@ const triggerResync = () => {
                 <span class="text-xs font-bold text-slate-700 uppercase tracking-wide">Pintas Operasional</span>
                 <div class="flex flex-wrap items-center gap-2">
                     <button
+                        v-if="can('events.update')"
                         type="button"
                         class="btn-sm-secondary inline-flex items-center gap-1.5 cursor-pointer"
                         :disabled="isSyncing"
@@ -204,14 +213,17 @@ const triggerResync = () => {
                         </svg>
                         <span>{{ isSyncing ? 'Menyinkronkan...' : 'Cek & Resync Slot' }}</span>
                     </button>
-                    <Link :href="route('admin.events.create')" class="btn-sm-pitch">
+                    <Link v-if="can('events.create')" :href="route('admin.events.create')" class="btn-sm-pitch">
                         + Buat Event Baru
                     </Link>
-                    <Link :href="route('admin.payments.manual-verification')" class="btn-sm-secondary">
+                    <Link v-if="can('payments.verify_manual')" :href="route('admin.payments.manual-verification')" class="btn-sm-secondary">
                         Verifikasi Transfer ({{ metrics.waiting_verification_count }})
                     </Link>
-                    <Link :href="route('admin.teams.index')" class="btn-sm-secondary">
+                    <Link v-if="can('teams.view_all')" :href="route('admin.teams.index')" class="btn-sm-secondary">
                         Kelola Tim Masuk
+                    </Link>
+                    <Link v-if="can('screening.view_queue')" :href="route('admin.screening.auditions')" class="btn-sm-secondary">
+                        Screening Audisi
                     </Link>
                     <Link :href="route('home')" target="_blank" class="btn-sm-secondary inline-flex items-center gap-1">
                         <span>Portal Publik</span>
@@ -270,9 +282,13 @@ const triggerResync = () => {
                                 </div>
                                 <div>
                                     <h4 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">
-                                        <Link :href="route('admin.events.edit', { event: evt.id })" class="hover:text-orange-600 transition-colors">
+                                        <Link v-if="can('events.update')" :href="route('admin.events.edit', { event: evt.id })" class="hover:text-orange-600 transition-colors">
                                             {{ evt.name }}
                                         </Link>
+                                        <Link v-else-if="can('events.view')" :href="route('admin.events.show', { event: evt.id })" class="hover:text-orange-600 transition-colors">
+                                            {{ evt.name }}
+                                        </Link>
+                                        <span v-else>{{ evt.name }}</span>
                                     </h4>
                                     <div class="flex items-center gap-2 mt-0.5 text-xs">
                                         <span class="font-semibold text-slate-600">{{ evt.format_label }}</span>
@@ -335,21 +351,31 @@ const triggerResync = () => {
 
                             <!-- Actions (Col 9-12) -->
                             <div class="lg:col-span-3 flex sm:flex-col sm:items-end justify-center gap-2">
+                                <template v-if="evt.participant_type === 'individual'">
+                                    <Link
+                                        v-if="can('events.view')"
+                                        :href="route('admin.events.show', { event: evt.id })"
+                                        class="btn-sm-secondary w-full sm:w-auto justify-center text-center"
+                                    >
+                                        Daftar Peserta ({{ evt.occupied_slots }})
+                                    </Link>
+                                    <Link
+                                        v-else-if="can('screening.view_queue')"
+                                        :href="route('admin.screening.auditions.review', { event: evt.id })"
+                                        class="btn-sm-pitch w-full sm:w-auto justify-center text-center"
+                                    >
+                                        Screening Audisi ({{ evt.occupied_slots }})
+                                    </Link>
+                                </template>
                                 <Link
-                                    v-if="evt.participant_type === 'individual'"
-                                    :href="route('admin.events.show', { event: evt.id })"
-                                    class="btn-sm-secondary w-full sm:w-auto justify-center text-center"
-                                >
-                                    Daftar Peserta ({{ evt.occupied_slots }})
-                                </Link>
-                                <Link
-                                    v-else
+                                    v-else-if="can('teams.view_all')"
                                     :href="route('admin.teams.index', { event_id: evt.id })"
                                     class="btn-sm-secondary w-full sm:w-auto justify-center text-center"
                                 >
                                     Daftar Tim ({{ evt.occupied_slots }})
                                 </Link>
                                 <Link
+                                    v-if="can('events.update')"
                                     :href="route('admin.events.edit', { event: evt.id })"
                                     class="btn-sm-pitch w-full sm:w-auto justify-center text-center"
                                 >

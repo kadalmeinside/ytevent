@@ -1,9 +1,17 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import DocumentViewerModal from '@/Components/DocumentViewerModal.vue';
+
+const page = usePage();
+const user = computed(() => page.props.auth?.user || null);
+const can = (permission) => {
+    if (!user.value) return false;
+    if (user.value.roles?.includes('superadmin')) return true;
+    return user.value.permissions?.includes(permission) || false;
+};
 
 const props = defineProps({
     event: {
@@ -428,13 +436,13 @@ onBeforeUnmount(() => {
             <!-- Breadcrumbs & Prev/Next Switcher -->
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div class="flex flex-wrap items-center gap-2 text-slate-600">
-                    <Link :href="route('admin.events.show', { event: event.id })" class="hover:text-orange-700 font-semibold inline-flex items-center gap-1 min-h-[44px] sm:min-h-0">
+                    <Link v-if="can('events.view')" :href="route('admin.events.show', { event: event.id })" class="hover:text-orange-700 font-semibold inline-flex items-center gap-1 min-h-[44px] sm:min-h-0">
                         <svg class="w-3.5 h-3.5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
                         </svg>
                         <span>Kelola Event</span>
                     </Link>
-                    <span aria-hidden="true">/</span>
+                    <span v-if="can('events.view')" aria-hidden="true">/</span>
                     <Link :href="route('admin.screening.auditions', { event_id: event.id })" class="hover:text-orange-700 font-medium inline-flex items-center min-h-[44px] sm:min-h-0">
                         Antrean Screening
                     </Link>
