@@ -28,6 +28,12 @@ const { isNavigating, skeletonVariant } = useNavigationLoading();
 
 const isItemActive = (item) => {
     if (!item?.match) return false;
+    if (item.exclude) {
+        const excludes = Array.isArray(item.exclude) ? item.exclude : [item.exclude];
+        if (excludes.some((ex) => currentPath.value.startsWith(ex))) {
+            return false;
+        }
+    }
     if (Array.isArray(item.match)) {
         return item.match.some((m) => currentPath.value.startsWith(m));
     }
@@ -115,6 +121,7 @@ const navSections = computed(() => {
                     label: 'Screening Pemain',
                     href: safeRoute('admin.screening.index', {}, '/admin/screening'),
                     match: '/admin/screening',
+                    exclude: '/admin/screening/auditions',
                     icon: 'screening',
                     show: can('screening.view_queue'),
                     badge: notif.pending_screening_players_count > 0

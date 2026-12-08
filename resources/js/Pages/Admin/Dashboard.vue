@@ -296,17 +296,29 @@ const triggerResync = () => {
                                 <div class="flex items-center justify-between text-xs">
                                     <span class="text-[10px] uppercase font-bold text-slate-400">Kapasitas Kuota</span>
                                     <span class="font-bold tabular-data text-slate-900 font-mono">
-                                        {{ evt.occupied_slots }} / {{ evt.max_teams }} Tim ({{ Math.round((evt.occupied_slots / evt.max_teams) * 100) }}%)
+                                        <template v-if="evt.is_unlimited_quota">
+                                            {{ evt.occupied_slots }} {{ evt.participant_type === 'individual' ? 'Peserta' : 'Tim' }} (Tak Terbatas)
+                                        </template>
+                                        <template v-else>
+                                            {{ evt.occupied_slots }} / {{ evt.participant_type === 'individual' ? (evt.max_participants || 0) : (evt.max_teams || 0) }} {{ evt.participant_type === 'individual' ? 'Peserta' : 'Tim' }} ({{ (evt.participant_type === 'individual' ? evt.max_participants : evt.max_teams) ? Math.round((evt.occupied_slots / (evt.participant_type === 'individual' ? evt.max_participants : evt.max_teams)) * 100) : 0 }}%)
+                                        </template>
                                     </span>
                                 </div>
                                 <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                                     <div
                                         class="h-full bg-gradient-to-r from-orange-500 to-red-600 rounded-full transition-all duration-300"
-                                        :style="{ width: `${Math.min(100, (evt.occupied_slots / evt.max_teams) * 100)}%` }"
+                                        :style="{
+                                            width: evt.is_unlimited_quota
+                                                ? '100%'
+                                                : `${(evt.participant_type === 'individual' ? evt.max_participants : evt.max_teams) ? Math.min(100, (evt.occupied_slots / (evt.participant_type === 'individual' ? evt.max_participants : evt.max_teams)) * 100) : 0}%`
+                                        }"
                                     ></div>
                                 </div>
                                 <p class="text-[11px] text-slate-500">
-                                    Tim terdaftar lunas: <strong class="text-slate-800 font-semibold">{{ evt.active_teams }} tim</strong>
+                                    {{ evt.participant_type === 'individual' ? 'Peserta terdaftar aktif:' : 'Tim terdaftar lunas:' }}
+                                    <strong class="text-slate-800 font-semibold">
+                                        {{ evt.active_teams }} {{ evt.participant_type === 'individual' ? 'peserta' : 'tim' }}
+                                    </strong>
                                 </p>
                             </div>
 
@@ -317,13 +329,21 @@ const triggerResync = () => {
                                     {{ formatRupiah(evt.revenue_paid) }}
                                 </span>
                                 <span class="text-[10px] text-slate-500 block">
-                                    Biaya per tim: {{ formatRupiah(evt.registration_fee) }}
+                                    {{ evt.participant_type === 'individual' ? 'Biaya per peserta:' : 'Biaya per tim:' }} {{ formatRupiah(evt.registration_fee) }}
                                 </span>
                             </div>
 
                             <!-- Actions (Col 9-12) -->
                             <div class="lg:col-span-3 flex sm:flex-col sm:items-end justify-center gap-2">
                                 <Link
+                                    v-if="evt.participant_type === 'individual'"
+                                    :href="route('admin.events.show', { event: evt.id })"
+                                    class="btn-sm-secondary w-full sm:w-auto justify-center text-center"
+                                >
+                                    Daftar Peserta ({{ evt.occupied_slots }})
+                                </Link>
+                                <Link
+                                    v-else
                                     :href="route('admin.teams.index', { event_id: evt.id })"
                                     class="btn-sm-secondary w-full sm:w-auto justify-center text-center"
                                 >

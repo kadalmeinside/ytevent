@@ -22,22 +22,34 @@ class DashboardController extends Controller
     {
         $events = Event::query()
             ->withOccupiedSlotsCount()
+            ->withCount([
+                'teams as active_teams_count' => fn ($q) => $q->whereIn('status', ['active', 'locked_roster']),
+                'auditionParticipants as active_participants_count' => fn ($q) => $q->where('status', 'active'),
+            ])
             ->withSum(['payments as revenue_paid' => function ($q) {
                 $q->where('status', 'paid');
             }], 'total_amount')
             ->orderByDesc('created_at')
             ->get()
             ->map(function (Event $event) {
+                $isIndividual = $event->isIndividual();
+
                 return [
                     'id' => $event->id,
                     'name' => $event->name,
                     'slug' => $event->slug,
+                    'participant_type' => $event->participant_type ?? 'team',
                     'format_label' => Event::FORMATS[$event->format] ?? $event->format,
                     'age_category' => $event->age_category,
                     'status' => $event->status,
+                    'quota_type' => $event->quota_type ?? 'fixed',
+                    'is_unlimited_quota' => $event->isUnlimitedQuota(),
                     'max_teams' => $event->max_teams,
+                    'max_participants' => $event->max_participants,
                     'occupied_slots' => $event->occupiedSlotsCount(),
-                    'active_teams' => (int) ($event->active_teams_count ?? 0),
+                    'active_teams' => $isIndividual
+                        ? (int) ($event->active_participants_count ?? 0)
+                        : (int) ($event->active_teams_count ?? 0),
                     'registration_fee' => (float) $event->registration_fee,
                     'revenue_paid' => (float) ($event->revenue_paid ?? 0),
                 ];
