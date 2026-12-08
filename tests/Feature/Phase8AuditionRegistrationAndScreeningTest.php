@@ -1294,9 +1294,12 @@ class Phase8AuditionRegistrationAndScreeningTest extends TestCase
             ->assertRedirect();
 
         Mail::assertSent(EventAnnouncementMail::class, function (EventAnnouncementMail $mail) use ($parent) {
+            $html = $mail->render();
+
             return $mail->hasTo($parent->email)
                 && in_array('Anak Pertama', $mail->participantNames, true)
-                && in_array('Anak Kedua', $mail->participantNames, true);
+                && in_array('Anak Kedua', $mail->participantNames, true)
+                && str_contains($html, 'Anak Pertama');
         });
 
         Mail::assertNotSent(EventAnnouncementMail::class, function (EventAnnouncementMail $mail) {

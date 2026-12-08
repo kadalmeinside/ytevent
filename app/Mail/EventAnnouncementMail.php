@@ -40,7 +40,9 @@ class EventAnnouncementMail extends Mailable
             view: 'emails.event_announcement',
             with: [
                 'regulationUrl' => $this->includeRegulationLink ? $this->event->regulation_pdf_url : null,
-                'portalUrl' => route('dashboard'),
+                'portalUrl' => $this->event->isIndividual()
+                    ? route('manager.dashboard', ['view' => 'participants'])
+                    : route('manager.dashboard'),
                 'eventDetailUrl' => route('events.show', ['event' => $this->event->slug]),
             ],
         );
